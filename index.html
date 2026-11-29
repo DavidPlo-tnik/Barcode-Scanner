@@ -354,12 +354,26 @@
   .ed-log-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.1em; color: var(--text-dim); text-transform: uppercase; }
   .ed-log-refresh { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); width: 30px; height: 30px; border-radius: 8px; font-size: 15px; cursor: pointer; }
   .ed-log-list { display: flex; flex-direction: column; gap: 8px; }
-  .ed-log-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; }
-  .ed-log-row .lg-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .ed-log-list { gap: 0; }
+  .lg-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .lg-filter button { border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); border-radius: 14px; padding: 4px 11px; font-size: 12px; cursor: pointer; }
+  .lg-filter button.on { border-color: var(--accent); color: var(--accent); }
+  .lg-day { font-family: var(--font-display); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); margin: 14px 0 6px; }
+  .ed-log-row { display: flex; gap: 10px; align-items: flex-start; padding: 9px 2px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .ed-log-row.failed { opacity: .75; }
+  .ed-log-row .lg-ico { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: var(--text-faint); flex-shrink: 0; }
+  .ed-log-row .lg-body { flex: 1; min-width: 0; }
+  .ed-log-row .lg-top { display: flex; align-items: center; gap: 8px; }
   .ed-log-row .lg-name { font-size: 14px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ed-log-row .lg-time { font-family: var(--font-display); font-size: 10px; color: var(--text-faint); white-space: nowrap; }
-  .ed-log-row .lg-change { font-size: 12.5px; color: var(--accent); margin-top: 4px; }
-  .ed-log-row .lg-code { font-family: var(--font-display); font-size: 10px; color: var(--text-faint); margin-top: 3px; }
+  .ed-log-row .lg-who { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 9px; background: var(--surface-2, #222); color: var(--text-dim); white-space: nowrap; }
+  .ed-log-row .lg-who.staff { background: rgba(255,159,10,.18); color: var(--warn); }
+  .ed-log-row .lg-time { font-family: var(--font-display); font-size: 10.5px; color: var(--text-faint); white-space: nowrap; }
+  .ed-log-row .lg-ch { font-size: 12.5px; margin-top: 3px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  .ed-log-row .lg-ch.bad { color: var(--bad); }
+  .ed-log-row .lg-lbl { color: var(--text-faint); min-width: 74px; }
+  .ed-log-row .lg-ch s { color: var(--text-faint); }
+  .ed-log-row .lg-arr { color: var(--text-faint); }
+  .ed-log-row .lg-ch b { color: var(--text); font-weight: 600; }
   .ed-depts-list { display: flex; flex-direction: column; gap: 6px; }
   .ed-dept-row { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
   .ed-dept-info { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -2602,7 +2616,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v308</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v309</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3077,7 +3091,7 @@
       </div>
     </section>
 
-    <section class="pd-group staff-hide">
+    <section class="pd-group">
       <div class="pd-group-title">Pricing</div>
       <div class="pd-note" style="margin:-4px 0 8px;">Type digits only: <b>500</b> = $5.00 &nbsp;·&nbsp; press <b>.</b> for exact amounts (<b>4.99</b>)</div>
       <div class="pd-price-block" id="pd-reg-block">
@@ -3107,7 +3121,7 @@
       </div>
     </section>
 
-    <section class="pd-group staff-hide">
+    <section class="pd-group">
       <div class="pd-group-title">Tax &amp; deposit</div>
       <label class="pd-toggle"><input type="checkbox" id="pd-tax-fed"><span>Federal tax (GST)</span></label>
       <label class="pd-toggle"><input type="checkbox" id="pd-tax-prov"><span>Provincial tax (QST)</span></label>
@@ -3117,7 +3131,7 @@
       </div>
     </section>
 
-    <section class="pd-group staff-hide">
+    <section class="pd-group">
       <div class="pd-group-title">Cost &amp; supplier</div>
       <div class="pd-money-labeled">
         <label>Unit cost</label>
@@ -3225,7 +3239,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v308</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v309</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -4680,7 +4694,6 @@
   let _edCodeReader = null, _edScanControls = null;
 
   function openPromoView() {
-    if (isStaff()) { $('#pm-lock').style.display = 'none'; $('#ed-promo-panel').style.display = 'block'; $('#ed-promo-panel').innerHTML = '<div class="empty-state">Promos are not available with this PIN.</div>'; return; }
     const ok = !!_posUnlocked;
     $('#pm-lock').style.display = ok ? 'none' : 'flex';
     $('#ed-promo-panel').style.display = ok ? 'block' : 'none';
@@ -7749,6 +7762,49 @@
     queueDeptOp({ op: 'subdept_add', subdept: parseInt(code, 10), name: name.trim(), dept: parseInt(dept || '1', 10) });
   }
 
+  // ---- editor log: grouped by day, who made it, before -> after ----
+  const LOG_WHO = { owner: 'David', '1920': 'PIN 1920', claude: 'Claude' };
+  function logMoney(v) { return v == null || v === '' || isNaN(+v) ? '—' : '$' + (+v).toFixed(2); }
+  function logChanges(ch, b) {
+    b = b || {};
+    const O = b.OBJ_TAB || {}, P = b.POS_TAB || {}, R = b.PRICE_TAB || {}, C = b.COST_TAB || {};
+    const out = [], yn = v => String(v) === '1' ? 'on' : 'off';
+    const pair = (label, from, to) => out.push({ label, from, to });
+    if (ch.op) { out.push({ label: ch.op.replace(/_/g, ' '), to: ch.name || ch.subdept || ch.vendor_id || '' }); return out; }
+    if (ch.title != null) pair('Name', (O.F29 || '').trim(), ch.title);
+    if (ch.pos_title != null && ch.pos_title !== ch.title) pair('Register name', (P.F02 || '').trim(), ch.pos_title);
+    if (ch.size_num != null) pair('Size', O.F1744 ? `${+O.F1744} ${(O.F23 || '').trim()}` : '', `${ch.size_num} ${ch.size_unit || ''}`.trim());
+    const oldQ = +R.F31 > 1 ? `${+R.F31} for ` : '';
+    if (ch.multibuy) pair('Price', R.F30 ? oldQ + logMoney(R.F30) : '', `${ch.multibuy.qty} for ${logMoney(ch.multibuy.price)}`);
+    else if (ch.price != null) pair('Price', R.F30 ? oldQ + logMoney(R.F30) : '', logMoney(ch.price));
+    if (ch.promo) {
+      const q = ch.promo.qty > 1 ? `${ch.promo.qty} for ` : '';
+      const d = ch.promo.start || ch.promo.end ? ` (${(ch.promo.start || '').slice(5)}–${(ch.promo.end || '').slice(5)})` : '';
+      pair('Promo', R.F1133 ? logMoney(R.F1133) : '', q + logMoney(ch.promo.price) + d);
+    }
+    if (ch.clear_promo) pair('Promo', R.F1133 ? logMoney(R.F1133) : '', 'removed');
+    if (ch.tax_fed != null) pair('GST', yn(P.F81), yn(ch.tax_fed));
+    if (ch.tax_prov != null) pair('QST', yn(P.F96), yn(ch.tax_prov));
+    if (ch.remove_deposit) pair('Deposit', '', 'removed');
+    else if (ch.deposit != null) pair('Deposit', '', logMoney(ch.deposit));
+    if (ch.cost != null) pair('Cost', C.F1140 ? logMoney(C.F1140) : '', logMoney(ch.cost));
+    if (ch.case_cost != null) pair('Case cost', C.F38 ? logMoney(C.F38) : '', logMoney(ch.case_cost));
+    if (ch.supplier_id) pair('Supplier', '', String(ch.supplier_id));
+    if (ch.subdept != null) { const sd = (_subdeptList || []).find(x => String(x.code) === String(ch.subdept)); pair('Sous-dépt', P.F04 || '', sd ? sd.name : String(ch.subdept)); }
+    if (ch.balance != null) pair('Scale', yn(P.F82), yn(ch.balance));
+    if (ch.qte_requise != null) pair('Qty required', yn(P.F85), yn(ch.qte_requise));
+    if (ch.tare_pct !== undefined) pair('Wrapper tare', P.F1138 ? +P.F1138 + '%' : '', ch.tare_pct == null ? 'off' : ch.tare_pct + '%');
+    return out;
+  }
+  function logDayLabel(d) {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const x = new Date(d); x.setHours(0, 0, 0, 0);
+    const days = Math.round((t - x) / 864e5);
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    return x.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  let _logWho = 'all';
   async function loadEditorLog() {
     const el = $('#ed-log-list');
     el.innerHTML = '<div class="empty-state">Loading…</div>';
@@ -7756,20 +7812,39 @@
       const r = await fetch(recipeRawUrl('pos/undo_log.json'), { cache: 'no-store' });
       if (!r.ok) { el.innerHTML = '<div class="empty-state">No log yet.</div>'; return; }
       const log = await r.json();
-      const entries = (log.entries || []).slice().reverse();  // newest first
-      if (!entries.length) { el.innerHTML = '<div class="empty-state">No changes logged yet.</div>'; return; }
-      el.innerHTML = entries.slice(0, 100).map(e => {
+      const all = (log.entries || []).slice().reverse();  // newest first
+      if (!all.length) { el.innerHTML = '<div class="empty-state">No changes logged yet.</div>'; return; }
+      const whoOf = e => (e.change || {}).by || '';
+      const people = [...new Set(all.map(whoOf).filter(Boolean))];
+      const entries = all.filter(e => _logWho === 'all' || whoOf(e) === _logWho).slice(0, 150);
+      let html = people.length ? `<div class="lg-filter">${['all', ...people].map(w => `<button data-lgw="${escapeHtml(w)}" class="${w === _logWho ? 'on' : ''}">${w === 'all' ? 'Everyone' : escapeHtml(LOG_WHO[w] || w)}</button>`).join('')}</div>` : '';
+      let day = '';
+      for (const e of entries) {
         const ch = e.change || {};
+        const d = e.applied_at ? new Date(e.applied_at) : null;
+        const dl = d ? logDayLabel(d) : '';
+        if (dl !== day) { day = dl; html += `<div class="lg-day">${dl}</div>`; }
         const p = lookup(ch.code);
-        const name = (p && p.name) ? p.name.trim() : (ch.title || ch.code);
-        const when = fmtLogTime(e.applied_at);
-        return `<div class="ed-log-row">
-          <div class="lg-top"><div class="lg-name">${escapeHtml(name)}${ch.by === '1920' ? ' <span style="color:var(--warn);font-size:11px;">· PIN 1920</span>' : ''}</div><div class="lg-time">${when}</div></div>
-          <div class="lg-change">${describeChange(ch)}</div>
-          <div class="lg-code">${escapeHtml(ch.code || '')}</div>
+        const name = ch.op ? 'POS setting' : ((p && p.name) ? p.name.trim() : (ch.title || ch.code));
+        const time = d ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
+        const who = ch.by ? `<span class="lg-who${ch.by === '1920' ? ' staff' : ''}">${escapeHtml(LOG_WHO[ch.by] || ch.by)}</span>` : '';
+        const failed = e.dropped || String(e.undo_id || '').startsWith('d');
+        const lines = logChanges(ch, e.before).map(c =>
+          `<div class="lg-ch"><span class="lg-lbl">${escapeHtml(c.label)}</span>${c.from ? `<s>${escapeHtml(c.from)}</s><span class="lg-arr">→</span>` : ''}<b>${escapeHtml(c.to)}</b></div>`).join('');
+        html += `<div class="ed-log-row${failed ? ' failed' : ''}" ${ch.code && !ch.op ? `data-lgcode="${escapeHtml(ch.code)}"` : ''}>
+          ${ch.code && !ch.op ? productThumbHtml(ch.code, 36) : '<div class="lg-ico">⚙</div>'}
+          <div class="lg-body">
+            <div class="lg-top"><div class="lg-name">${escapeHtml(name)}</div>${who}<div class="lg-time">${time}</div></div>
+            ${failed ? `<div class="lg-ch bad">Not applied${e.dropped_reason ? ': ' + escapeHtml(e.dropped_reason) : ''}</div>` : ''}
+            ${lines || '<div class="lg-ch"><span class="lg-lbl">No change</span></div>'}
+          </div>
         </div>`;
-      }).join('');
+      }
+      el.innerHTML = html || '<div class="empty-state">Nothing here.</div>';
+      el.querySelectorAll('[data-lgw]').forEach(b => b.onclick = () => { _logWho = b.dataset.lgw; loadEditorLog(); });
+      el.querySelectorAll('[data-lgcode]').forEach(row => row.onclick = () => openPosDirect(row.dataset.lgcode));
     } catch (e) {
+      console.error('log', e);
       el.innerHTML = '<div class="empty-state">Could not load log.</div>';
     }
   }
@@ -9536,6 +9611,7 @@
       const t = Date.now();
       changes = changes.map(staffFilter).filter(Boolean);
       if (!changes.length) return;
+      if (_pinRole === 'owner') changes.forEach(c => { c.by = c.by || 'owner'; });
       changes.forEach((c, i) => { c.queued_at = new Date().toISOString(); c.id = 'c' + t + '_' + i; queue.items.push(c); });
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(queue, null, 1))));
       try { await ghPutFile('pos/queue.json', b64, `pos edit x${changes.length}`, sha); return; }
@@ -9558,6 +9634,7 @@
       } catch {}
       if (!queue.items) queue.items = [];
       if (isStaff()) { const f = staffFilter(change); if (!f) return; for (const k in change) if (!(k in f)) delete change[k]; change.by = '1920'; }
+      else if (_pinRole === 'owner' && !change.by) change.by = 'owner';
       change.queued_at = new Date().toISOString();
       change.id = 'c' + Date.now();
       queue.items.push(change);
@@ -13595,7 +13672,6 @@
     el.querySelectorAll('[data-sup-upload]').forEach(inp => inp.onchange = () => { if (inp.files[0]) supUpload(inp.dataset.supUpload, inp.files[0]); });
   }
   function orSetMode(mode) {
-    if (mode === 'sup' && isStaff()) { showToast('Suppliers are not available with this PIN', true); mode = 'web'; }
     _sup.mode = mode; try { localStorage.setItem('orMode', mode); } catch {}
     document.querySelectorAll('#or-mode [data-om]').forEach(b => b.classList.toggle('on', b.dataset.om === mode));
     const web = mode !== 'sup';
