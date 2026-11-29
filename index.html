@@ -216,6 +216,12 @@
   .sc-acts button { min-width: 92px; padding: 8px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 11.5px; font-weight: 700; letter-spacing: .03em; }
   .sc-acts .sc-in { border-color: var(--good, #2ecc71); color: var(--good, #2ecc71); }
   .sc-acts .sc-out { border-color: var(--bad); color: var(--bad); }
+  .sc-acts .sc-low { border-color: #ffb020; color: #ffb020; }
+  .sc-tag.low { background: #ffb02033; color: #ffb020; }
+  .sc-sec.bad { color: var(--bad); }
+  .sc-last { display: block; color: var(--text-faint); font-size: 11px; margin-top: 3px; }
+  .sc-cnt { width: 92px; padding: 8px; border-radius: 8px; border: 1px solid #ffb020; background: var(--surface-2); color: var(--text); font-size: 16px; }
+  .sc-q { width: 100%; margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 15px; }
   .sc-stale summary { cursor: pointer; list-style: none; } .sc-stale summary::-webkit-details-marker { display: none; } .sc-stale summary::before { content: '▸ '; } .sc-stale[open] summary::before { content: '▾ '; }
   .sc-done { text-align: center; color: var(--text-dim); padding: 30px 10px; }
   .or-modal { position: fixed; inset: 0; z-index: 162; background: rgba(0,0,0,.6); display: none; }
@@ -2616,7 +2622,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v309</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v310</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3239,7 +3245,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v309</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v310</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -14286,10 +14292,14 @@
   //  stock on the site that are selling again at the register. "In stock" answers are shared
   //  (pos/stock_checks.json) and quiet the item until it goes silent again after the check.
   // ════════════════════════════════════════════════════════════════
-  const _sc = { checks: null, sha: null, list: null, busy: {}, pend: {}, flushing: false, err: null, ecomDirty: false };
+  const _sc = { checks: null, sha: null, list: null, busy: {}, pend: {}, flushing: false, err: null, ecomDirty: false, q: '' };
   const SC_FILE = 'pos/stock_checks.json';
-  // Answers are applied on screen at once and saved in the background, all waiting ones in one go.
+  // Answers: in | low (with a count) | out, and for items shown as out on the site: back | still.
+  // Applied on screen at once and saved in the background, all waiting ones in one go.
   // They are kept on the phone until saved (and 15 minutes more, in case a slow copy of the data comes back).
+  // LOW + a count: the register sales after the count are taken off it; when nothing should be left the
+  // item is marked out of stock on the site BY ITSELF (oosAuto). Those come back in the list every day
+  // ("AUTO-MARKED OUT") until someone answers BACK IN STOCK, so a restock is never forgotten.
   const SC_PEND = 'scPending';
   try { _sc.pend = JSON.parse(localStorage.getItem(SC_PEND) || '{}') || {}; } catch (e) { _sc.pend = {}; }
   function scPendStore() {
@@ -14298,14 +14308,26 @@
     try { localStorage.setItem(SC_PEND, JSON.stringify(_sc.pend)); } catch (e) {}
   }
   const scPendN = () => Object.values(_sc.pend).filter(x => !x.saved).length;
+  const scWho = () => (typeof _pinRole !== 'undefined' && _pinRole === 'staff') ? '1920' : (typeof _pinRole !== 'undefined' && _pinRole === 'owner') ? 'David' : '';
+  function scCheckOf(a) {   // a pending answer -> what is stored in stock_checks.json
+    const r = a.act === 'out' || a.act === 'still' ? 'out' : a.act === 'low' ? 'low' : 'in';
+    const o = { at: a.at, r };
+    if (r === 'low') o.q = a.q;
+    if (a.by) o.by = a.by;
+    if (a.auto) o.auto = 1;
+    return o;
+  }
   // lay the phone's answers over whatever was loaded (catalog + shared answers)
   function scOverlay(cat) {
     scPendStore();
     for (const code in _sc.pend) {
       const a = _sc.pend[code];
-      if (_sc.checks) _sc.checks[code] = { at: a.at, r: a.act === 'out' || a.act === 'still' ? 'out' : 'in' };
+      if (_sc.checks) _sc.checks[code] = scCheckOf(a);
       const it = cat && cat.items && cat.items[code];
-      if (it) { if (a.act === 'out') { it.oos = true; it.oosAt = it.oosAt || a.at; } else if (a.act === 'back') { delete it.oos; delete it.oosAt; } }
+      if (it) {
+        if (a.act === 'out') { it.oos = true; it.oosAt = it.oosAt || a.at; if (a.auto) it.oosAuto = 1; else delete it.oosAuto; }
+        else if (a.act === 'back' || a.act === 'in' || a.act === 'low') { if (a.act !== 'in' || it.oos) { delete it.oos; delete it.oosAt; delete it.oosAuto; } }
+      }
     }
   }
   function scStatus() {
@@ -14319,16 +14341,17 @@
     _sc.flushing = true; scStatus();
     let wait = 3000;
     while (scPendN()) {
-      const batch = Object.keys(_sc.pend).filter(k => !_sc.pend[k].saved).map(k => [k, _sc.pend[k].act, _sc.pend[k].at]);
+      const batch = Object.keys(_sc.pend).filter(k => !_sc.pend[k].saved).map(k => Object.assign({ code: k }, _sc.pend[k]));
       try {
-        const site = batch.filter(b => b[1] === 'out' || b[1] === 'back');
+        const site = batch.filter(b => b.act === 'out' || b.act === 'back' || b.act === 'low' || b.act === 'in');
         if (site.length) {
-          await mutateEcomCatalog(c => { site.forEach(([code, act, at]) => { const it = c.items[code]; if (!it) return;
-            if (act === 'out') { it.oos = true; it.oosAt = at; } else { delete it.oos; delete it.oosAt; } }); }, { wait: true });
+          await mutateEcomCatalog(c => { site.forEach(b => { const it = c.items[b.code]; if (!it) return;
+            if (b.act === 'out') { it.oos = true; it.oosAt = b.at; if (b.auto) it.oosAuto = 1; else delete it.oosAuto; }
+            else if (it.oos && (b.act === 'back' || b.act === 'in' || b.act === 'low')) { delete it.oos; delete it.oosAt; delete it.oosAuto; } }); }, { wait: true });
         }
         await scSaveChecks(batch);
         const now = Date.now();
-        batch.forEach(([code, act, at]) => { const a = _sc.pend[code]; if (a && a.at === at) a.saved = now; });   // answered again meanwhile: stays waiting
+        batch.forEach(b => { const a = _sc.pend[b.code]; if (a && a.at === b.at) a.saved = now; });   // answered again meanwhile: stays waiting
         _sc.err = null; wait = 3000;
         scOverlay(_ecomCatalog);
       } catch (e) {
@@ -14339,26 +14362,28 @@
     }
     _sc.flushing = false; scStatus();
   }
+  const scDay = (iso) => { const t = new Date(iso); return isNaN(t) ? String(iso).slice(0, 10) : new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   function scToday() { return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
-  function scDayFrac() {   // share of a normal day's sales already behind us (store hours profile)
-    const h = (DATA && DATA.hourly) || {}, now = new Date(), cur = now.getHours() + now.getMinutes() / 60;
+  function scDayFracAt(cur) {   // share of a normal day's sales done by hour `cur` (store hours profile)
+    const h = (DATA && DATA.hourly) || {};
     let tot = 0, done = 0;
     for (const k in h) { const q = +(h[k].qty || 0); tot += q; if (+k + 1 <= cur) done += q; else if (+k <= cur) done += q * (cur - +k); }
     return tot ? Math.min(1, done / tot) : Math.min(1, Math.max(0, (cur - 9) / 11));
   }
+  function scDayFrac() { const now = new Date(); return scDayFracAt(now.getHours() + now.getMinutes() / 60); }
   async function scLoadChecks() {
     try { const { json, sha } = await ghGetJsonAndSha(SC_FILE); _sc.checks = (json && json.items) || {}; _sc.sha = sha; }
     catch (e) { _sc.checks = _sc.checks || {}; }
   }
-  async function scSaveChecks(batch) {   // batch: [[code, act, at], …]
+  async function scSaveChecks(batch) {   // batch: [{code, act, at, q?, by?, auto?}, …]
     for (let a = 0; a < 5; a++) {
       let doc = { items: {} }, sha = null;
       const r0 = await ghGetJsonAndSha(SC_FILE); if (r0.json) doc = r0.json; sha = r0.sha;
       doc.items = doc.items || {};
-      batch.forEach(([code, act, at]) => { doc.items[code] = { at, r: act === 'out' || act === 'still' ? 'out' : 'in' }; });
-      // keep the file small: forget answers older than 60 days
+      batch.forEach(b => { doc.items[b.code] = scCheckOf(b); });
+      // keep the file small: forget answers older than 60 days (a LOW count is kept while it is still counting down)
       const old = new Date(Date.now() - 60 * 864e5).toISOString();
-      for (const k in doc.items) if ((doc.items[k].at || '') < old) delete doc.items[k];
+      for (const k in doc.items) if ((doc.items[k].at || '') < old && doc.items[k].r !== 'low') delete doc.items[k];
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(doc))));
       try { await ghPutFile(SC_FILE, b64, 'stock check (' + batch.length + ')', sha); _sc.checks = doc.items; scOverlay(null); return; }
       catch (e) { if (e.isConflict && a < 4) { await new Promise(r => setTimeout(r, 300 * (a + 1))); continue; } throw e; }
@@ -14376,6 +14401,24 @@
     });
     return { dq, wq, members };
   }
+  // LOW + count: what should be left now, and in how many days it runs out
+  function scLeft(ck, dq, dates, rate) {
+    if (!ck || ck.r !== 'low' || ck.q == null) return null;
+    const t = new Date(ck.at), day = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    if (day < dates[0]) return null;                         // counted more than 2 weeks ago: not reliable any more
+    let sold = 0;
+    dates.forEach((d, i) => {
+      if (d > day) sold += dq[i] || 0;
+      else if (d === day) {                                  // only the part of that day after the count
+        const f0 = scDayFracAt(t.getHours() + t.getMinutes() / 60);
+        const f1 = d === scToday() ? scDayFrac() : 1;
+        sold += (dq[i] || 0) * (f1 > f0 ? (f1 - f0) / f1 : 0);
+      }
+    });
+    const left = +ck.q - sold;
+    const perDay = Math.max(rate / 7, dq.reduce((a, b) => a + b, 0) / 14);
+    return { counted: +ck.q, sold, left, days: perDay > 0 ? left / perDay : null, at: ck.at };
+  }
   // what is probably left from the last supplier delivery of this item (only if supplier data is loaded)
   function scDelivery(code, dq, dates) {
     if (typeof _sup === 'undefined' || !_sup.orders || !_sup.byCode) return null;
@@ -14390,9 +14433,20 @@
       }
     });
     if (!best) return null;
-    const i = dates.indexOf(best.date); if (i < 0) return null;   // older than 2 weeks: not reliable
-    const sold = dq.slice(i).reduce((a, b) => a + b, 0);
-    return Object.assign(best, { sold, share: best.qty ? sold / best.qty : 0 });
+    const i = dates.indexOf(best.date);
+    const sold = i < 0 ? null : dq.slice(i).reduce((a, b) => a + b, 0);
+    return Object.assign(best, { sold, share: best.qty && sold != null ? sold / best.qty : 0, old: i < 0 });
+  }
+  function scAgo(iso) {
+    const ms = Date.now() - new Date(iso).getTime();
+    if (ms < 3600e3) return Math.max(1, Math.round(ms / 60e3)) + ' min ago';
+    if (ms < 864e5) return Math.round(ms / 3600e3) + ' h ago';
+    return Math.round(ms / 864e5) + ' d ago';
+  }
+  function scQty(code, q) {
+    const kg = !!((_editData && _editData.items[resolveCode(code)]) || {}).bal;
+    const v = Math.round(q * (kg ? 10 : 1)) / (kg ? 10 : 1);
+    return kg ? v + ' kg' : String(Math.max(0, v));
   }
   async function scCompute() {
     const cat = await fetchEcomCatalog(true);
@@ -14411,7 +14465,7 @@
       return Math.min(1.5, tot(d) / med);
     });
     const skip = new Set(candyTierCodesResolved());
-    const out = [], back = [];
+    const out = [], back = [], auto = [], low = [], autoNow = [];
     Object.keys(cat.items).forEach(code => {
       const e = cat.items[code]; if (!e || skip.has(resolveCode(code))) return;
       const arr = DATA.products[resolveCode(code)]; if (!arr) return;
@@ -14421,14 +14475,38 @@
       const rate = active ? full.reduce((a, b) => a + b, 0) / active : 0;   // per selling week
       const name = (cat.produce && cat.produce[code] && cat.produce[code].title) || String(arr[0] || '').replace(/\s+/g, ' ').trim();
       const ck = _sc.checks[code];
+      const last = ck ? { at: ck.at, by: ck.by || '', r: ck.r } : null;
       if (e.oos) {
-        // marked out on the site but selling at the register again
-        const recent = dq.slice(-2).reduce((a, b) => a + b, 0);
         const markedAt = e.oosAt || null;
-        if (recent > 0 && (!markedAt || dates.slice(-2).some((d, i) => d >= String(markedAt).slice(0, 10) && dq[12 + i] > 0)))
-          back.push({ code, name, why: `Marked out of stock, but ${+recent.toFixed(2)} sold at the register in the last 2 days.`, score: 99 });
+        const dl = scDelivery(code, dq, dates);
+        const delivered = dl && markedAt && dl.date >= scDay(markedAt);
+        const recent = dq.slice(-2).reduce((a, b) => a + b, 0);
+        const sellingAgain = recent > 0 && (!markedAt || dates.slice(-2).some((d, i) => d >= scDay(markedAt) && dq[12 + i] > 0));
+        const answeredToday = ck && ck.r === 'out' && scDay(ck.at) === today && !ck.auto;
+        if (e.oosAuto) {
+          // marked out by itself from a LOW count: ask every day until someone says it is back
+          if (answeredToday && !sellingAgain && !delivered) return;
+          const why = sellingAgain ? `Selling at the register again (${+recent.toFixed(2)} in 2 days).`
+            : delivered ? `Delivery received ${dl.date.slice(5)} (${(_sup.cfg[dl.sid] || {}).name || dl.sid}).`
+            : `Marked out by itself ${scDay(markedAt).slice(5)} (the count ran down). Restocked?`;
+          auto.push({ code, name, why, score: sellingAgain || delivered ? 99 : 1, last });
+          return;
+        }
+        // marked out by hand but selling at the register again / a delivery came in / out for a week
+        if (sellingAgain)
+          back.push({ code, name, why: `Marked out of stock, but ${+recent.toFixed(2)} sold at the register in the last 2 days.`, score: 99, last });
+        else if (delivered && !answeredToday)
+          back.push({ code, name, why: `Delivery received ${dl.date.slice(5)} (${(_sup.cfg[dl.sid] || {}).name || dl.sid}) after it was marked out.`, score: 50, last });
         else if (markedAt && (Date.now() - new Date(markedAt).getTime()) > 7 * 864e5 && !(ck && ck.r === 'out' && Date.now() - new Date(ck.at).getTime() < 7 * 864e5))
-          back.push({ code, name, why: `Out of stock on the site since ${String(markedAt).slice(5, 10)}. Has it come back?`, score: 1 });
+          back.push({ code, name, why: `Out of stock on the site since ${scDay(markedAt).slice(5)}. Has it come back?`, score: 1, last });
+        return;
+      }
+      // LOW with a count: count down with the register sales
+      const lf = scLeft(ck, dq, dates, rate);
+      if (lf) {
+        if (lf.left <= 0) { autoNow.push(code); auto.push({ code, name, why: `Counted ${scQty(code, lf.counted)} ${scAgo(lf.at)}, ${scQty(code, lf.sold)} sold since: marked out of stock by itself.`, score: 5, last }); return; }
+        const when = lf.days == null ? '' : lf.days < 1 ? ' · may run out today' : lf.days < 2 ? ' · runs out ~tomorrow' : ` · ~${Math.round(lf.days)} days left`;
+        low.push({ code, name, why: `~${scQty(code, lf.left)} left (counted ${scQty(code, lf.counted)} ${scAgo(lf.at)})${when}.`, score: lf.days == null ? 0 : -lf.days, left: lf.left, last });
         return;
       }
       if (active < 4) return;                          // not a regular seller: silence means nothing
@@ -14439,7 +14517,7 @@
       // an "in stock" answer restarts the clock from the moment of the check
       if (ck && ck.r === 'in') {
         const since = (Date.now() - new Date(ck.at).getTime()) / 864e5;
-        const soldSince = dates.some((d, i) => d > String(ck.at).slice(0, 10) && dq[i] > 0);
+        const soldSince = dates.some((d, i) => d > scDay(ck.at) && dq[i] > 0);
         if (!soldSince) gap = Math.min(gap, since);
       }
       let quietDays = 0; for (let i = dq.length - 1; i >= 0 && !(dq[i] > 0); i--) quietDays++;
@@ -14460,23 +14538,31 @@
         const tz = dq[dq.length - 1] === 0 && dates[dates.length - 1] === today;
         reasons.push(`Usually sells ${p >= 0.85 ? 'every day' : Math.round(p * 7) + ' days a week'}; ${d ? 'no sale in ' + d + ' day' + (d > 1 ? 's' : '') + (tz ? ', none yet today' : '') : 'none yet today'}.`);
       }
-      if (dl && dl.share >= 0.85) {
+      if (dl && !dl.old && dl.share >= 0.85) {
         score = Math.max(score, 2 + dl.share);
         level = level || (dl.share >= 1 ? 'bad' : 'warn');
         reasons.push(`Sold ~${Math.round(dl.sold * 10) / 10} of the ${Math.round(dl.qty * 10) / 10} received ${dl.date.slice(5)} (${(_sup.cfg[dl.sid] || {}).name || dl.sid}).`);
       }
       if (!reasons.length) return;
       const price = arr[1] || 0;
-      out.push({ code, name, why: reasons.join(' '), level, score: score + Math.log(1 + rate * price) * 0.5, rate, stale: quietDays >= 9 && !(dl && dl.share >= 0.85) });
+      out.push({ code, name, why: reasons.join(' '), level, score: score + Math.log(1 + rate * price) * 0.5, rate, stale: quietDays >= 9 && !(dl && !dl.old && dl.share >= 0.85), last });
     });
     out.sort((a, b) => b.score - a.score);
     back.sort((a, b) => b.score - a.score);
+    auto.sort((a, b) => b.score - a.score);
+    low.sort((a, b) => b.score - a.score);
     // fresh silences first (just ran out); long ones (9+ days: out for a while, seasonal or discontinued) apart
-    _sc.list = { out: out.filter(r => !r.stale).slice(0, 25), stale: out.filter(r => r.stale).slice(0, 40), back, at: Date.now() };
+    _sc.list = { out: out.filter(r => !r.stale).slice(0, 25), stale: out.filter(r => r.stale).slice(0, 40), back, auto, low, at: Date.now() };
+    // a LOW count that has run down: out of stock on the site now, by itself (any phone that opens the app does it)
+    if (autoNow.length && GH_HAS_TOKEN) {
+      const at = new Date().toISOString();
+      autoNow.forEach(code => { if (!_sc.pend[code] || _sc.pend[code].saved) _sc.pend[code] = { act: 'out', at, auto: 1, by: 'auto' }; });
+      scOverlay(cat); _sc.ecomDirty = true; scFlush();
+    }
     scBadge();
     return _sc.list;
   }
-  function scBadge() { const b = $('#sc-badge'); if (!b || !_sc.list) return; const n = _sc.list.out.length + _sc.list.back.length; b.textContent = n; b.hidden = !n; }
+  function scBadge() { const b = $('#sc-badge'); if (!b || !_sc.list) return; const L = _sc.list; const n = L.out.length + L.back.length + (L.auto || []).length + (L.low || []).filter(r => r.left != null && r.score > -1).length; b.textContent = n; b.hidden = !n; }
   function scOpen() {
     let m = $('#sc-modal');
     if (!m) { m = document.createElement('div'); m.id = 'sc-modal'; m.className = 'or-modal'; document.body.appendChild(m); }
@@ -14489,48 +14575,106 @@
     const m = $('#sc-modal'); if (m) m.classList.remove('open');
     if (_sc.ecomDirty) { _sc.ecomDirty = false; if (typeof renderEcom === 'function' && $('#ecom-view').classList.contains('active')) renderEcom(); }
   }
+  function scLastLine(l) {
+    if (!l || !l.at) return '';
+    const what = l.r === 'low' ? 'low' : l.r === 'out' ? 'out' : 'in stock';
+    return `<span class="sc-last">Last check: ${what} · ${scAgo(l.at)}${l.by && l.by !== 'auto' ? ' · ' + escapeHtml(l.by) : ''}</span>`;
+  }
   function scRow(r, kind) {
-    const tag = kind === 'back' ? '<span class="sc-tag warn">ON SITE: OUT</span>' : r.level === 'bad' ? '<span class="sc-tag bad">LIKELY OUT</span>' : '<span class="sc-tag warn">CHECK</span>';
-    const acts = kind === 'back'
-      ? `<button class="sc-in" data-sc="back" data-code="${r.code}">✓ BACK IN STOCK</button><button data-sc="still" data-code="${r.code}">STILL OUT</button>`
-      : `<button class="sc-in" data-sc="in" data-code="${r.code}">✓ IN STOCK</button><button class="sc-out" data-sc="out" data-code="${r.code}">✗ OUT</button>`;
-    return `<div class="sc-row${r.level === 'bad' ? ' hi' : ''}" data-row="${r.code}" data-peek="${r.code}">${productThumbHtml(r.code, 48)}
-      <div class="sc-main"><b>${escapeHtml(r.name)}</b><small>${tag}${escapeHtml(r.why)}</small></div>
+    const tag = kind === 'back' ? '<span class="sc-tag warn">ON SITE: OUT</span>'
+      : kind === 'auto' ? '<span class="sc-tag bad">AUTO OUT</span>'
+      : kind === 'low' ? '<span class="sc-tag low">LOW</span>'
+      : kind === 'find' ? ''
+      : r.level === 'bad' ? '<span class="sc-tag bad">LIKELY OUT</span>' : '<span class="sc-tag warn">CHECK</span>';
+    const acts = kind === 'back' || kind === 'auto'
+      ? `<button class="sc-in" data-sc="back" data-code="${r.code}">✓ BACK IN STOCK</button><button class="sc-low" data-sc="low" data-code="${r.code}">BACK, BUT LOW</button><button data-sc="still" data-code="${r.code}">STILL OUT</button>`
+      : `<button class="sc-in" data-sc="in" data-code="${r.code}">✓ IN STOCK</button><button class="sc-low" data-sc="low" data-code="${r.code}">LOW</button><button class="sc-out" data-sc="out" data-code="${r.code}">✗ OUT</button>`;
+    return `<div class="sc-row${r.level === 'bad' || kind === 'auto' ? ' hi' : ''}" data-row="${r.code}" data-peek="${r.code}">${productThumbHtml(r.code, 48)}
+      <div class="sc-main"><b>${escapeHtml(r.name)}</b><small>${tag}${escapeHtml(r.why || '')}</small>${scLastLine(r.last)}</div>
       <div class="sc-acts">${acts}</div></div>`;
+  }
+  // look up any website item (name or barcode) to mark it, from the shelf
+  function scFindRows(q) {
+    q = (q || '').trim().toLowerCase(); if (q.length < 2 || !_ecomCatalog) return [];
+    const digits = /^\d+$/.test(q);
+    const res = [];
+    for (const code of Object.keys(_ecomCatalog.items)) {
+      const arr = DATA.products[resolveCode(code)]; if (!arr) continue;
+      const name = String(arr[0] || '').replace(/\s+/g, ' ').trim();
+      const hit = digits ? (code.includes(q) || resolveCode(code).includes(q)) : q.split(/\s+/).every(w => name.toLowerCase().includes(w));
+      if (!hit) continue;
+      const it = _ecomCatalog.items[code], ck = (_sc.checks || {})[code];
+      res.push({ code, name, why: it.oos ? 'Shown as OUT on the website.' : 'On the website.', last: ck ? { at: ck.at, by: ck.by || '', r: ck.r } : null, oos: !!it.oos });
+      if (res.length >= 12) break;
+    }
+    return res;
+  }
+  function scFindPaint() {
+    const box = document.getElementById('sc-found'); if (!box) return;
+    const rows = scFindRows(_sc.q);
+    box.innerHTML = !_sc.q || _sc.q.trim().length < 2 ? '' : rows.length ? rows.map(r => scRow(r, r.oos ? 'back' : 'find')).join('') : '<div class="sc-done">Not on the website.</div>';
   }
   function scRender() {
     const m = $('#sc-modal'); if (!m || !m.classList.contains('open')) return;
-    const L = _sc.list || { out: [], stale: [], back: [] };
-    const body = (!L.out.length && !L.back.length ? `<div class="sc-done">✓ Nothing looks newly out of stock right now.</div>` : '')
+    const L = _sc.list || { out: [], stale: [], back: [], auto: [], low: [] };
+    L.auto = L.auto || []; L.low = L.low || [];
+    const none = !L.out.length && !L.back.length && !L.auto.length && !L.low.length;
+    const body = (none ? `<div class="sc-done">✓ Nothing to check right now.</div>` : '')
+        + (L.auto.length ? `<div class="sc-sec bad">AUTO-MARKED OUT · CHECK EVERY DAY (${L.auto.length})</div>` + L.auto.map(r => scRow(r, 'auto')).join('') : '')
         + (L.out.length ? `<div class="sc-sec">CHECK THE SHELF TODAY (${L.out.length})</div>` + L.out.map(r => scRow(r, 'out')).join('') : '')
+        + (L.low.length ? `<div class="sc-sec">RUNNING LOW (${L.low.length}) · counted, going down with the sales</div>` + L.low.map(r => scRow(r, 'low')).join('') : '')
         + (L.back.length ? `<div class="sc-sec">MARKED OUT ON THE WEBSITE (${L.back.length})</div>` + L.back.map(r => scRow(r, 'back')).join('') : '')
         + (L.stale.length ? `<details class="sc-stale"><summary class="sc-sec">QUIET FOR 9+ DAYS (${L.stale.length}) · out for a while, seasonal or discontinued?</summary>` + L.stale.map(r => scRow(r, 'out')).join('') + `</details>` : '');
     const wasOpen = !!(m.querySelector('details.sc-stale') || {}).open, keepY = m.querySelector('.or-sheet') ? m.querySelector('.or-sheet').scrollTop : 0;
     m.innerHTML = `<div class="or-sheet"><div class="or-mh"><button class="or-x" id="sc-x">✕</button><b>📋 Stock check</b><span class="sc-status" id="sc-status"></span><button class="or-x" id="sc-re" title="Refresh">↻</button></div>
-      <p class="sc-intro">Items that have gone quiet at the register, most likely out first. Look on the shelf, then tap: <b>OUT</b> shows it as sold out on the website; <b>IN STOCK</b> hides it until it goes quiet again.</p>${body}</div>`;
+      <input id="sc-q" class="sc-q" type="search" placeholder="Another item? Type its name or barcode…" autocomplete="off" value="${escapeHtml(_sc.q || '')}">
+      <div id="sc-found"></div>
+      <p class="sc-intro"><b>IN STOCK</b> = plenty. <b>LOW</b> = type how many are left; the app counts down with the sales and marks it out by itself. <b>OUT</b> = sold out on the website.</p>${body}</div>`;
     $('#sc-x').onclick = scClose;
     $('#sc-re').onclick = () => { _sc.checks = null; scOpen(); };
+    const qi = $('#sc-q'); qi.oninput = () => { _sc.q = qi.value; scFindPaint(); };
+    scFindPaint();
     if (wasOpen && m.querySelector('details.sc-stale')) m.querySelector('details.sc-stale').open = true;
     m.querySelector('.or-sheet').scrollTop = keepY;
     scStatus();
     // one handler for the whole sheet: the answer shows at once, saving happens in the background
     m.querySelector('.or-sheet').onclick = (ev) => {
+      const ok = ev.target.closest('[data-scok]');
+      if (ok) {
+        const row = ok.closest('.sc-row'), inp = row && row.querySelector('.sc-cnt'), v = inp ? parseFloat(String(inp.value).replace(',', '.')) : NaN;
+        if (isNaN(v) || v < 0) { showToast('Type how many are left', true); if (inp) inp.focus(); return; }
+        scAnswer(ok.dataset.code, v === 0 ? 'out' : 'low', row, v);
+        return;
+      }
       const b = ev.target.closest('[data-sc]'); if (!b) return;
       const code = b.dataset.code, act = b.dataset.sc, row = b.closest('.sc-row');
-      _sc.pend[code] = { act, at: new Date().toISOString() };
-      scOverlay(_ecomCatalog);
-      ['out', 'stale', 'back'].forEach(k => { _sc.list[k] = _sc.list[k].filter(r => r.code !== code); });
-      _sc.ecomDirty = true;
-      scBadge();
-      // take the row out without redrawing the sheet
-      const sec = (el) => { let p = el.previousElementSibling; while (p && !p.classList.contains('sc-sec')) p = p.previousElementSibling; return p || (el.parentElement && el.parentElement.querySelector('summary.sc-sec')); };
-      const head = row && sec(row);
-      if (row) row.remove();
-      if (head) head.textContent = head.textContent.replace(/\((\d+)\)/, (x, n) => '(' + Math.max(0, n - 1) + ')');
-      if (!_sc.list.out.length && !_sc.list.back.length && !m.querySelector('.sc-row')) scRender();
-      showToast(act === 'out' ? 'OUT OF STOCK — sold out on the site' : act === 'back' ? 'BACK IN STOCK on the site' : act === 'still' ? 'Still out — asked again in a week' : 'IN STOCK ✓');
-      scFlush();
+      if (act === 'low') {   // ask for the count right in the row
+        const kg = !!((_editData && _editData.items[resolveCode(code)]) || {}).bal;
+        const acts = row.querySelector('.sc-acts');
+        acts.innerHTML = `<input class="sc-cnt" type="number" inputmode="decimal" min="0" step="${kg ? '0.1' : '1'}" placeholder="${kg ? 'kg left' : 'how many?'}"><button class="sc-in" data-scok="1" data-code="${code}">OK</button>`;
+        const inp = acts.querySelector('input'); inp.focus();
+        inp.onkeydown = (k) => { if (k.key === 'Enter') acts.querySelector('[data-scok]').click(); };
+        return;
+      }
+      scAnswer(code, act, row);
     };
+  }
+  function scAnswer(code, act, row, q) {
+    const m = $('#sc-modal');
+    _sc.pend[code] = { act, at: new Date().toISOString(), by: scWho() };
+    if (act === 'low') _sc.pend[code].q = q;
+    scOverlay(_ecomCatalog);
+    ['out', 'stale', 'back', 'auto', 'low'].forEach(k => { _sc.list[k] = (_sc.list[k] || []).filter(r => r.code !== code); });
+    _sc.ecomDirty = true;
+    scBadge();
+    // take the row out without redrawing the sheet
+    const sec = (el) => { let p = el.previousElementSibling; while (p && !p.classList.contains('sc-sec')) p = p.previousElementSibling; return p || (el.parentElement && el.parentElement.querySelector('summary.sc-sec')); };
+    const head = row && row.parentElement && row.parentElement.id !== 'sc-found' && sec(row);
+    if (row) row.remove();
+    if (head) head.textContent = head.textContent.replace(/\((\d+)\)/, (x, n) => '(' + Math.max(0, n - 1) + ')');
+    if (row && row.parentElement === null && document.getElementById('sc-found') && !document.querySelector('#sc-found .sc-row')) { _sc.q = ''; const qi = $('#sc-q'); if (qi) qi.value = ''; }
+    showToast(act === 'out' ? 'OUT OF STOCK — sold out on the site' : act === 'back' ? 'BACK IN STOCK on the site' : act === 'still' ? 'Still out — asked again tomorrow' : act === 'low' ? `LOW — ${scQty(code, q)} left, counting down` : 'IN STOCK ✓');
+    scFlush();
   }
 
   async function ecomRemove(code) {
