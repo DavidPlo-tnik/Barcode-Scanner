@@ -19,5 +19,7 @@
     GH_TOKEN: t,
     // SHA-256 of the POS-editor PIN. Plaintext PIN is never stored here.
     POS_EDIT_PIN_HASH: '274dfec6e079fb08d6b5771537c54d3f0bd36c64c3d8ed0a4e6d2f201b489274',
+    // staff PIN: listings, photos, stock, names -- no prices, costs, taxes, promos or suppliers
+    STAFF_PIN_HASH: '6b5f40c09215713a1fa83ea2de2adcae17e605b8958a2d7379e15b561687ee8f',
   };
 })();

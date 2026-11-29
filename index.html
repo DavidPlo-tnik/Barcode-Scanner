@@ -693,6 +693,7 @@
   .pd-q-title { font-family: var(--font-display); font-size: 10px; color: var(--warn); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
   .pd-q-item { font-size: 13px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 6px; }
   .pd-q-empty { font-family: var(--font-display); font-size: 10px; color: var(--text-faint); letter-spacing: 0.04em; }
+  body.role-staff .staff-hide { display: none !important; }
   /* PIN pad */
   .pin-dots { display: flex; gap: 12px; justify-content: center; margin: 10px 0 6px; }
   .pin-dots span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); }
@@ -2601,7 +2602,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v306</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v307</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3076,7 +3077,7 @@
       </div>
     </section>
 
-    <section class="pd-group">
+    <section class="pd-group staff-hide">
       <div class="pd-group-title">Pricing</div>
       <div class="pd-note" style="margin:-4px 0 8px;">Type digits only: <b>500</b> = $5.00 &nbsp;·&nbsp; press <b>.</b> for exact amounts (<b>4.99</b>)</div>
       <div class="pd-price-block" id="pd-reg-block">
@@ -3106,7 +3107,7 @@
       </div>
     </section>
 
-    <section class="pd-group">
+    <section class="pd-group staff-hide">
       <div class="pd-group-title">Tax &amp; deposit</div>
       <label class="pd-toggle"><input type="checkbox" id="pd-tax-fed"><span>Federal tax (GST)</span></label>
       <label class="pd-toggle"><input type="checkbox" id="pd-tax-prov"><span>Provincial tax (QST)</span></label>
@@ -3116,7 +3117,7 @@
       </div>
     </section>
 
-    <section class="pd-group">
+    <section class="pd-group staff-hide">
       <div class="pd-group-title">Cost &amp; supplier</div>
       <div class="pd-money-labeled">
         <label>Unit cost</label>
@@ -3224,7 +3225,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v306</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v307</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -4662,10 +4663,24 @@
 
   // session unlock so you don't re-enter the PIN every edit
   let _posUnlocked = false;
+  // 'owner' (full PIN) or 'staff' (PIN 1920: listings/photos/stock/names, nothing price-related)
+  let _pinRole = null;
+  function isStaff() { return _pinRole === 'staff'; }
+  // keys a staff edit may send to the POS -- everything else (price, promo, cost, tax, deposit, scale) is dropped
+  const STAFF_KEYS = ['code', 'id', 'queued_at', 'by', 'title', 'pos_title', 'size_num', 'size_unit', 'subdept', 'supplier_id', 'qte_requise'];
+  function staffFilter(ch) {
+    if (!isStaff() || !ch) return ch;
+    if (ch.op) return null;
+    const out = {};
+    for (const k of STAFF_KEYS) if (k in ch) out[k] = ch[k];
+    out.by = '1920';
+    return Object.keys(out).some(k => !['code', 'id', 'queued_at', 'by'].includes(k)) ? out : null;
+  }
   // ============ EDITOR VIEW (dedicated PIN-gated section) ============
   let _edCodeReader = null, _edScanControls = null;
 
   function openPromoView() {
+    if (isStaff()) { $('#pm-lock').style.display = 'none'; $('#ed-promo-panel').style.display = 'block'; $('#ed-promo-panel').innerHTML = '<div class="empty-state">Promos are not available with this PIN.</div>'; return; }
     const ok = !!_posUnlocked;
     $('#pm-lock').style.display = ok ? 'none' : 'flex';
     $('#ed-promo-panel').style.display = ok ? 'block' : 'none';
@@ -7749,7 +7764,7 @@
         const name = (p && p.name) ? p.name.trim() : (ch.title || ch.code);
         const when = fmtLogTime(e.applied_at);
         return `<div class="ed-log-row">
-          <div class="lg-top"><div class="lg-name">${escapeHtml(name)}</div><div class="lg-time">${when}</div></div>
+          <div class="lg-top"><div class="lg-name">${escapeHtml(name)}${ch.by === '1920' ? ' <span style="color:var(--warn);font-size:11px;">· PIN 1920</span>' : ''}</div><div class="lg-time">${when}</div></div>
           <div class="lg-change">${describeChange(ch)}</div>
           <div class="lg-code">${escapeHtml(ch.code || '')}</div>
         </div>`;
@@ -7886,8 +7901,11 @@
     _pinBuffer += k; renderPinDots();
     if (_pinBuffer.length === 4) {
       const hash = await sha256hex(_pinBuffer);
-      if (hash === GH.POS_EDIT_PIN_HASH) {
+      const role = hash === GH.POS_EDIT_PIN_HASH ? 'owner' : (GH.STAFF_PIN_HASH && hash === GH.STAFF_PIN_HASH ? 'staff' : null);
+      if (role) {
         _posUnlocked = true;
+        _pinRole = role;
+        document.body.classList.toggle('role-staff', role === 'staff');
         $('#pos-pin-modal').classList.remove('open');
         // photo add/delete is PIN-gated, so refresh an open product panel now
         // that we're unlocked
@@ -8306,6 +8324,7 @@
     if (sd && sd !== (_pdInitial.subdept || '')) ch.subdept = parseInt(sd, 10);
     if ($('#pd-balance').checked !== _pdInitial.balance) ch.balance = $('#pd-balance').checked ? 1 : 0;
     if ($('#pd-qte').checked !== _pdInitial.qte) ch.qte_requise = $('#pd-qte').checked ? 1 : 0;
+    if (isStaff()) { const f = staffFilter(ch) || { code: ch.code }; for (const k in ch) if (!(k in f)) delete ch[k]; }
     return ch;
   }
 
@@ -9515,6 +9534,8 @@
       } catch {}
       if (!queue.items) queue.items = [];
       const t = Date.now();
+      changes = changes.map(staffFilter).filter(Boolean);
+      if (!changes.length) return;
       changes.forEach((c, i) => { c.queued_at = new Date().toISOString(); c.id = 'c' + t + '_' + i; queue.items.push(c); });
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(queue, null, 1))));
       try { await ghPutFile('pos/queue.json', b64, `pos edit x${changes.length}`, sha); return; }
@@ -9536,6 +9557,7 @@
         }
       } catch {}
       if (!queue.items) queue.items = [];
+      if (isStaff()) { const f = staffFilter(change); if (!f) return; for (const k in change) if (!(k in f)) delete change[k]; change.by = '1920'; }
       change.queued_at = new Date().toISOString();
       change.id = 'c' + Date.now();
       queue.items.push(change);
@@ -10174,6 +10196,7 @@
 
   // GitHub Contents API: PUT a file (create or update). content = base64 (no prefix).
   async function ghPutFile(path, base64Content, message, sha) {
+    if (isStaff()) message = (message || '') + ' [PIN 1920]';
     const url = `https://api.github.com/repos/${GH.GH_OWNER}/${GH.GH_REPO}/contents/${path}`;
     const body = { message, content: base64Content, branch: GH.GH_BRANCH };
     if (sha) body.sha = sha;
@@ -13572,6 +13595,7 @@
     el.querySelectorAll('[data-sup-upload]').forEach(inp => inp.onchange = () => { if (inp.files[0]) supUpload(inp.dataset.supUpload, inp.files[0]); });
   }
   function orSetMode(mode) {
+    if (mode === 'sup' && isStaff()) { showToast('Suppliers are not available with this PIN', true); mode = 'web'; }
     _sup.mode = mode; try { localStorage.setItem('orMode', mode); } catch {}
     document.querySelectorAll('#or-mode [data-om]').forEach(b => b.classList.toggle('on', b.dataset.om === mode));
     const web = mode !== 'sup';
