@@ -14481,7 +14481,8 @@
         const dl = scDelivery(code, dq, dates);
         const delivered = dl && markedAt && dl.date >= scDay(markedAt);
         const recent = dq.slice(-2).reduce((a, b) => a + b, 0);
-        const sellingAgain = recent > 0 && (!markedAt || dates.slice(-2).some((d, i) => d >= scDay(markedAt) && dq[12 + i] > 0));
+        // (auto-marked: only days AFTER the marking count -- it was selling until it ran out that day)
+        const sellingAgain = recent > 0 && (!markedAt || dates.slice(-2).some((d, i) => (e.oosAuto ? d > scDay(markedAt) : d >= scDay(markedAt)) && dq[12 + i] > 0));
         const answeredToday = ck && ck.r === 'out' && scDay(ck.at) === today && !ck.auto;
         if (e.oosAuto) {
           // marked out by itself from a LOW count: ask every day until someone says it is back
