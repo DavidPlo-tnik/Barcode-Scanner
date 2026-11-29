@@ -134,6 +134,7 @@
   .sup-line { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px; margin-bottom: 6px; }
   .sup-line.in { border-color: var(--accent); } .sup-line.na { opacity: .5; } .sup-line.diff { border-color: #ff9f0a; }
   .sup-l1 { display: flex; align-items: center; gap: 9px; }
+  .sup-img { width: 40px; height: 40px; flex: none; border-radius: 6px; background: #fff; object-fit: contain; }
   .sup-noimg { width: 40px; height: 40px; flex: none; border-radius: 6px; background: var(--surface-2); color: var(--text-faint); display: flex; align-items: center; justify-content: center; }
   .sup-names { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; } .sup-names b { display: block; } .sup-names small { display: block; color: var(--text-dim); font-size: 11px; margin-top: 2px; }
   .sup-step { display: flex; align-items: center; gap: 4px; flex: none; }
@@ -2622,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v310</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v311</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3245,7 +3246,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v310</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v311</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -13043,7 +13044,7 @@
     const per = it.unit === 'lb' ? '/lb' : it.unit === 'kg' ? '/kg' : '/u';
     return `<div class="sup-line${codes.length ? ' carried' : ''}${q ? ' in' : ''}${na ? ' na' : ''}" data-k="${escapeHtml(it.k)}"${codes.length ? ` data-peek="${escapeHtml(codes[0])}"` : ''}>
       <div class="sup-l1">
-        ${codes.length ? productThumbHtml(codes[0], 40) : '<span class="sup-noimg">?</span>'}
+        ${codes.length ? productThumbHtml(codes[0], 40) : it.img ? `<img class="sup-img" src="${escapeHtml(it.img)}" loading="lazy" alt="">` : '<span class="sup-noimg">?</span>'}
         <div class="sup-names"><b>${escapeHtml(ourName || it.d)}</b>${ourName ? `<small>${escapeHtml(it.d)}</small>` : ''}
           <small>${c.unit === 'kg' ? (na ? '<span class="sup-bad">no price</span>' : supMoney(it.p) + '/kg' + (it.ou ? ' (' + supMoney(cost) + ' a piece)' : '')) : `${escapeHtml(it.b || '?')} per box · ${na ? '<span class="sup-bad">no price on their list</span>' : supMoney(it.p) + per + ' = ' + supMoney(it.p * (it.bn || 0)) + '/box'}`}${our ? ' · we sell ' + supMoney(our) : ''}${margin != null ? ` · <b class="${margin < 25 ? 'sup-bad' : 'sup-ok'}">${margin}%</b>` : ''}${it.n ? ` · <span class="sup-new">${escapeHtml(it.n)}</span>` : ''}</small>
           ${codes.length ? `<small>${cd0 ? `🍬 sold under ${escapeHtml(((DATA.products[cd0.base] || [])[0] || '').trim())} ${supMoney((DATA.products[cd0.base] || [])[1])} with other items: no sales of its own` : sg && sg.rate ? 'sells ' + (sg.rate >= 10 ? Math.round(sg.rate) : sg.rate.toFixed(1)) + (it.ou ? ' pcs' : it.unit !== 'ea' ? ' kg' : '') + '/wk' : 'no recent sales'}${sg && sg.last ? ' · last: ' + sg.last.qty + (c.unit === 'kg' ? ' kg ' : ' bx ') + sg.last.date.slice(5) : ''}${costMove ? ` · <span class="sup-warn">cost ${supMoney(cost)} vs POS ${supMoney(posCost)}</span>` : ''}</small>` : ''}
@@ -13289,7 +13290,7 @@
       ${Object.entries(o.lines).map(([k, l]) => {
         const codes = supCodes(c, byK[k] || { k }), r = l.recv != null ? l.recv : l.q + (l.free || 0);
         return `<div class="sup-line${r !== l.q ? ' diff' : ''}" data-k="${escapeHtml(k)}"${codes.length ? ` data-peek="${escapeHtml(codes[0])}"` : ''}><div class="sup-l1">
-          ${codes.length ? productThumbHtml(codes[0], 40) : '<span class="sup-noimg">?</span>'}
+          ${codes.length ? productThumbHtml(codes[0], 40) : (byK[k] || {}).img ? `<img class="sup-img" src="${escapeHtml(byK[k].img)}" loading="lazy" alt="">` : '<span class="sup-noimg">?</span>'}
           <div class="sup-names"><b>${escapeHtml(codes.length ? (supProd(codes[0]) || DATA.products[resolveCode(codes[0])] || [''])[0] : (byK[k] || {}).d || l.d)}</b><small>ordered ${supQtyText(l)} box${l.q + (l.free || 0) > 1 ? 'es' : ''}</small></div>
           ${ro ? `<b>${r}</b>` : `<div class="sup-step"><button data-rq="-1">−</button><span>${r}</span><button data-rq="1">＋</button></div>`}
         </div></div>`;
