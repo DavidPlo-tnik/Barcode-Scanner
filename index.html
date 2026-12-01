@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v312</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v313</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v312</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v313</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -13790,12 +13790,19 @@
     return `<div class="or-warn">💸 <b>Interac payments that match no bill</b> — mark the right order paid by hand.
       ${list.slice(-5).reverse().map(p => `<div style="margin-top:8px;display:flex;gap:8px;align-items:flex-start"><div style="flex:1">${orPayLine(p)}</div><button class="btn" data-uign="${escapeHtml(p.ref || p.at)}">Done</button></div>`).join('')}</div>`;
   }
+  // Delivery area from the postal code (set by the PC): within 10 km any weekday; 10–20 km one day per area.
+  const OR_ZONE = { A: ['0–10 KM', 'MON–FRI', '#2E9E5B'], S: ['SOUTH', 'TUESDAY', '#1F6FDC'], N: ['NORTH', 'WEDNESDAY', '#1F6FDC'],
+                    E: ['EAST', 'THURSDAY', '#1F6FDC'], W: ['WEST', 'FRIDAY', '#1F6FDC'], '?': ['OUTSIDE 20 KM?', 'CHECK', '#C0392B'] };
+  function orZoneChip(o) {
+    const z = o.zone && OR_ZONE[o.zone]; if (!z) return '';
+    return `<span style="display:inline-block;padding:1px 7px;border-radius:9px;background:${z[2]};color:#fff;font-weight:700;font-size:11px">${z[0]} · ${z[1]}</span>`;
+  }
   function orCardHtml(o) {
     try {
       const picked = (orLS('orPick:' + o.id) || []).length, items = o.items || [];
       return `<button class="or-card st-${o.status}" data-id="${escapeHtml(o.id)}">
           <div class="or-c1"><b>${escapeHtml(o.name)}</b><span class="or-pill st-${o.status}">${orLabel(o)}${o._pending ? ' ·…' : ''}</span></div>
-          <div class="or-c2">${escapeHtml(o.customer || '')}<span>${o.created ? orAgo(o.created) : ''}</span></div>
+          <div class="or-c2">${escapeHtml(o.customer || '')} ${orZoneChip(o)}<span>${o.created ? orAgo(o.created) : ''}</span></div>
           <div class="or-c3">${items.length} items · est. ${orMoney(orEst(o))}${orDoor(o) ? ' · 💳 at door' : ' · 🏦 e-Transfer'}${o.subs ? ' · 🔄 subs OK' : ''}${o.instr || o.note ? ' · 🚪 instructions' : ''}${o.pos ? ` · <b>final ${orMoney(o.pos.total)}</b>` : ''}
             ${o.status === 'preparing' ? ` · picked ${picked}/${items.length}` : ''}
             ${o.deliver_on && ['paid', 'out_for_delivery'].includes(o.status) ? ` · deliver <b>${orDay(o.deliver_on)}</b>` : ''}</div>
@@ -13995,6 +14002,8 @@
         <span>${({ en: 'English', uk: 'Українська', ru: 'Русский' })[o.locale] || 'Français'} · ordered ${orAgo(o.created)} · estimate ${orMoney(orEst(o))} before tax</span>
         <span class="or-pay">${orDoor(o) ? '💳 Pays at the door (debit/credit)' : '🏦 Interac e-Transfer'}${DOOR_PAY && o.pay_name ? ' · ' + escapeHtml(o.pay_name) : ''}</span>
         <span class="${o.subs ? 'or-subs-yes' : 'or-subs-no'}">${o.subs ? '🔄 Substitutions OK (similar item, same or lower price)' : '✕ No substitutions: leave out what we don\'t have'}</span>
+        ${o.zone ? `<span>🚚 ${orZoneChip(o)}${o.zone !== 'A' && o.zone !== '?' ? ' · deliver on this day only' : ''}</span>` : ''}
+        ${o.ship > 0 ? `<div class="or-note" style="background:#FFF1D6">💲 <b>Delivery fee ${orMoney(o.ship)}:</b> ring it at the register with the groceries so the texted bill includes it.</div>` : ''}
         ${o.instr ? `<div class="or-note or-instr">🚪 <b>Delivery instructions:</b> ${escapeHtml(o.instr)}</div>` : ''}
         ${o.note ? `<div class="or-note">📝 <b>Note:</b> ${escapeHtml(o.note)}</div>` : ''}
       </div>
