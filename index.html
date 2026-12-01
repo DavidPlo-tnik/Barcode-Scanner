@@ -1116,7 +1116,7 @@
   .ecom-star { position: relative; width: 24px; height: 17px; padding: 0; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-faint); font-size: 11px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
   .ecom-star::after { content: ''; position: absolute; inset: -6px; }
   .ecom-star.on { border-color: var(--warn); color: var(--warn); }
-  #pd-feat-btn.is-on { border-color: var(--warn); color: var(--warn); font-weight: 700; }
+  #pd-feat-btn.is-on, #pd-lim-btn.is-on { border-color: var(--warn); color: var(--warn); font-weight: 700; }
   #pd-flyer-btn.is-on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
   #pd-oos-btn.is-out, .candy-row .btn.is-out { background: transparent; border-color: var(--bad); color: var(--bad); font-weight: 700; }
 
@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v311</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v312</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3158,6 +3158,7 @@
       <div class="pd-note" id="pd-ecom-note"></div>
       <button type="button" class="btn small" id="pd-oos-btn" style="display:none;margin-top:8px;">MARK OUT OF STOCK</button>
       <button type="button" class="btn small" id="pd-feat-btn" style="display:none;margin-top:8px;">\u2606 FEATURE ON HOME PAGE</button>
+      <button type="button" class="btn small staff-hide" id="pd-lim-btn" style="display:none;margin-top:8px;">WEB LIMIT: NONE</button>
       <button type="button" class="btn small staff-hide" id="pd-flyer-btn" style="margin-top:8px;">📰 ADD TO FLYER</button>
 
       <!-- Only shown for the bulk candy/chocolate price-level codes. These
@@ -3246,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v311</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v312</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -8779,6 +8780,13 @@
       fb.textContent = on ? '\u2605 FEATURED (tap to remove)' : '\u2606 FEATURE ON HOME PAGE';
       fb.classList.toggle('is-on', on);
     }
+    const lb = $('#pd-lim-btn');
+    if (lb) {
+      const mx = ent && ent.max;
+      lb.style.display = inCat ? '' : 'none';
+      lb.textContent = mx ? `WEB LIMIT: ${mx} PER ORDER (tap to change)` : 'WEB LIMIT: NONE (tap to set)';
+      lb.classList.toggle('is-on', !!mx);
+    }
     const ob = $('#pd-oos-btn');
     if (ob) {
       const out = !!(ent && ent.oos);
@@ -14254,6 +14262,27 @@
     }
   }
 
+  // Website-only limit per order (e.g. specials): saved in the catalogue as "max"; on the next
+  // Shopify sync the product gets the tags limit + max-N and the site caps the cart at N.
+  // The register is not affected.
+  async function ecomSetLimit(code) {
+    const cat0 = await fetchEcomCatalog();
+    const cur = (cat0.items[code] && cat0.items[code].max) || '';
+    const ans = prompt(`Website limit per order for\n${ecomItemName(code)}\n\nNumber (e.g. 2). Leave empty for no limit.`, cur);
+    if (ans === null) return;
+    const n = parseInt(String(ans).trim(), 10);
+    if (String(ans).trim() !== '' && !(n > 0 && n < 1000)) { showToast('Enter a number like 2, or leave empty', true); return; }
+    try {
+      await mutateEcomCatalog(c => {
+        const it = c.items[code]; if (!it) return;
+        if (n > 0) it.max = n; else delete it.max;
+      });
+      showToast(n > 0 ? `LIMIT ${n} PER ORDER on the website (after the next sync)` : 'WEB LIMIT REMOVED');
+    } catch (e) { showToast(e.message, true); return; }
+    renderEcom();
+    if (_pdCtx && _pdCtx.code === code) paintPdEcomBtn((await fetchEcomCatalog()).items[code]);
+  }
+
   // Product name for confirm dialogs (POS names are padded with spaces).
   function ecomItemName(code) {
     const p = DATA.products[resolveCode(code)] || DATA.products[code];
@@ -15209,6 +15238,7 @@
         sizeText: productSizeText(code),
         oos: !!entry.oos,
         featured: !!entry.featured,
+        max: entry.max || 0,
         noSales7d: stat.noSales7d,
         noSales14d: stat.noSales14d,
         noSales30d: stat.noSales30d,
@@ -15275,6 +15305,7 @@
       const tags = [
         r.oos ? '<span class="ex-tag out">OUT</span>' : '',
         r.featured ? '<span class="ex-tag star">★ FEATURED</span>' : '',
+        r.max ? `<span class="ex-tag">MAX ${r.max}/ORDER</span>` : '',
         !r.sizeText ? '<span class="ex-tag warn">NO SIZE</span>' : '',
         _aisleCfg && !r.pl.a ? '<span class="ex-tag bad">NO AISLE</span>' : '',
         !r.pfam && r.variantDupe ? '<span class="ex-tag bad">DUPLICATE NAME</span>' : '',
@@ -16933,6 +16964,7 @@
     $('#pd-ecom-btn').addEventListener('click', togglePdEcom);
     $('#pd-oos-btn').addEventListener('click', () => { if (_pdCtx && _pdCtx.code) ecomToggleOos(_pdCtx.code); });
     $('#pd-feat-btn').addEventListener('click', () => { if (_pdCtx && _pdCtx.code) ecomToggleFeatured(_pdCtx.code); });
+    $('#pd-lim-btn').addEventListener('click', () => { if (_pdCtx && _pdCtx.code) ecomSetLimit(_pdCtx.code); });
     $('#pd-flyer-btn').addEventListener('click', () => { if (_pdCtx && _pdCtx.code) pdToggleFlyer(_pdCtx.code); });
     $('#pd-candy-btn').addEventListener('click', () => { if (_pdCtx) openCandyManager(_pdCtx.code); });
     $('#close-flyer-modal').addEventListener('click', () => $('#flyer-modal').classList.remove('open'));
