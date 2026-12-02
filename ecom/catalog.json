@@ -17832,9 +17832,7 @@
    "added": "2026-11-25",
    "photos": [
     "0005749601238_1795634689970.jpg"
-   ],
-   "listed": false,
-   "status": "draft"
+   ]
   },
   "0482306310707": {
    "added": "2026-11-25",
@@ -17869,9 +17867,7 @@
    "added": "2026-11-25",
    "photos": [
     "0062867866172_1795634863088.jpg"
-   ],
-   "listed": false,
-   "status": "draft"
+   ]
   },
   "0482306312605": {
    "added": "2026-11-25",
@@ -18475,6 +18471,550 @@
    "group": null,
    "dept": "9",
    "weekly": 26.66,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181580370": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 4.33,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181580378": {
+   "added": "2026-12-02",
+   "photos": [
+    "0077181580378_1796248051689.jpg"
+   ],
+   "group": null,
+   "dept": "81",
+   "weekly": 4.67,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181581370": {
+   "added": "2026-12-02",
+   "photos": [
+    "0077181581370_1796248051690.jpg"
+   ],
+   "group": null,
+   "dept": "81",
+   "weekly": 15.88,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181510013": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 8.88,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181581378": {
+   "added": "2026-12-02",
+   "photos": [
+    "0077181581378_1796248051691.jpg"
+   ],
+   "group": null,
+   "dept": "81",
+   "weekly": 3.11,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181568378": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 8.94,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181582370": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 12.99,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181510014": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 8.88,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181582378": {
+   "added": "2026-12-02",
+   "photos": [
+    "0077181582378_1796248051692.jpg"
+   ],
+   "group": null,
+   "dept": "81",
+   "weekly": 8.94,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181583370": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 2.89,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181510140": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 2.55,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181510073": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 2.89,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181510094": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 0.39,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0077181589370": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 13.33,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0005691060113": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 28.1,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0871480000181": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 25.5,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0005691040616": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 25.2,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0871480002413": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 17.94,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0871480000719": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 11.67,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0005691060500": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 11.97,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0068474669658": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "9",
+   "weekly": 17.77,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0005604903187": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "9",
+   "weekly": 17.1,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0005749600147": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "9",
+   "weekly": 16.99,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0062867866145": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "9",
+   "weekly": 16.88,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0067532572331": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 15.99,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0005691078314": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 15.21,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0005604913504": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "9",
+   "weekly": 15.1,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0005604913482": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "9",
+   "weekly": 12.44,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0062913080015": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "9",
+   "weekly": 12.44,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0062823547106": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 12.66,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0005691003556": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 9.44,
+   "scale": false,
+   "fresh": false,
+   "v": {
+    "title": false,
+    "size": false,
+    "photo": false,
+    "price": false
+   }
+  },
+  "0008200080467": {
+   "added": "2026-12-02",
+   "photos": [],
+   "listed": false,
+   "status": "draft",
+   "group": null,
+   "dept": "81",
+   "weekly": 9.44,
    "scale": false,
    "fresh": false,
    "v": {
