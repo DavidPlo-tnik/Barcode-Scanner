@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v313</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v314</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v313</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v314</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -7366,7 +7366,98 @@
     return out;
   }
 
+
+  // HOLIDAY GIFT PAGE (group setting xmas: true) — one big festive card: dark green with snow,
+  // gold frame, hanging ornaments, holly in the corners, a gold title, every box standing on a
+  // shelf with its own little label. No prices (also any box with noPrice: true).
+  async function flyerXmasCard(ctx, u, x, y, w, h, base, T) {
+    const c = u.cfg, U = Math.min(w, h), R = Math.round(U * .035);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = U * .03; ctx.shadowOffsetY = U * .01;
+    const bg = ctx.createRadialGradient(x + w * .5, y + h * .35, U * .05, x + w * .5, y + h * .5, Math.max(w, h) * .75);
+    bg.addColorStop(0, '#1E6B40'); bg.addColorStop(.6, '#11472A'); bg.addColorStop(1, '#0A2E1B');
+    ctx.fillStyle = bg; flRound(ctx, x, y, w, h, R); ctx.fill(); ctx.restore();
+    ctx.save(); flRound(ctx, x, y, w, h, R); ctx.clip();
+    // soft light in the middle + falling snow
+    ctx.fillStyle = 'rgba(255,240,200,.07)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * .55, w * .45, h * .32, 0, 0, 7); ctx.fill();
+    for (let i = 0; i < 140; i++) { const r = U * (.002 + rnd() * .006), sx = x + rnd() * w, sy = y + rnd() * h, al = .25 + rnd() * .55; if (sy < y + h * .3 && Math.abs(sx - x - w / 2) < w * .42) continue; ctx.fillStyle = `rgba(255,255,255,${al})`; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); }
+    const flake = (fx, fy, fr, a) => { ctx.save(); ctx.translate(fx, fy); ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = Math.max(1.5, fr * .12); ctx.lineCap = 'round';
+      for (let k = 0; k < 6; k++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -fr); ctx.moveTo(0, -fr * .55); ctx.lineTo(fr * .25, -fr * .8); ctx.moveTo(0, -fr * .55); ctx.lineTo(-fr * .25, -fr * .8); ctx.stroke(); } ctx.restore(); };
+    for (let i = 0; i < 16; i++) { const fx = x + rnd() * w, fy = y + rnd() * h, fr = U * (.018 + rnd() * .025), fa = .18 + rnd() * .25; if (fy < y + h * .3 && Math.abs(fx - x - w / 2) < w * .42) continue; flake(fx, fy, fr, fa); }
+    // snow bank at the bottom
+    ctx.fillStyle = '#F4F8FF'; ctx.beginPath(); ctx.moveTo(x, y + h);
+    for (let k = 0; k <= 12; k++) ctx.lineTo(x + w * k / 12, y + h - U * (.045 + .02 * Math.sin(k * 1.7)));
+    ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // gold frame
+    ctx.save(); ctx.strokeStyle = '#D9B45A'; ctx.lineWidth = Math.max(3, U * .008); flRound(ctx, x + U * .02, y + U * .02, w - U * .04, h - U * .04, R * .8); ctx.stroke();
+    ctx.lineWidth = Math.max(1.5, U * .003); flRound(ctx, x + U * .032, y + U * .032, w - U * .064, h - U * .064, R * .7); ctx.stroke(); ctx.restore();
+    // hanging ornaments along the top
+    const orn = ['#C8102E', '#D9B45A', '#E8EEF8', '#C8102E', '#D9B45A'];
+    [.1, .24, .76, .9].forEach((fx, i) => {
+      const ox = x + w * fx, len = U * (.05 + (i % 2) * .05), oy = y + len, orr = U * (.028 + (i % 2) * .006);
+      ctx.strokeStyle = 'rgba(217,180,90,.9)'; ctx.lineWidth = Math.max(1.5, U * .003); ctx.beginPath(); ctx.moveTo(ox, y); ctx.lineTo(ox, oy - orr); ctx.stroke();
+      const g = ctx.createRadialGradient(ox - orr * .35, oy - orr * .35, orr * .1, ox, oy, orr);
+      g.addColorStop(0, '#fff'); g.addColorStop(.25, orn[i]); g.addColorStop(1, 'rgba(0,0,0,.55)');
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = orr * .5; ctx.fillStyle = orn[i]; ctx.beginPath(); ctx.arc(ox, oy, orr, 0, 7); ctx.fill(); ctx.restore();
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ox, oy, orr, 0, 7); ctx.fill();
+      ctx.fillStyle = '#D9B45A'; ctx.fillRect(ox - orr * .28, oy - orr * 1.18, orr * .56, orr * .3);
+    });
+    // holly in the corners
+    const holly = (hx, hy, sc, flip) => {
+      ctx.save(); ctx.translate(hx, hy); ctx.scale(flip ? -sc : sc, sc);
+      [[-.5, .3], [.5, .3], [0, -.45]].forEach(([a, b], k) => {
+        ctx.save(); ctx.rotate(k * 2.1 + .3); ctx.fillStyle = k % 2 ? '#1F7A3A' : '#2E9447';
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        for (let t = 0; t <= 6; t++) ctx.lineTo(1.1 * t / 6, (t % 2 ? -.22 : -.12) - .08 * Math.sin(t / 6 * Math.PI));
+        for (let t = 6; t >= 0; t--) ctx.lineTo(1.1 * t / 6, (t % 2 ? .22 : .12) + .08 * Math.sin(t / 6 * Math.PI));
+        ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,40,10,.5)'; ctx.lineWidth = .03; ctx.beginPath(); ctx.moveTo(.05, 0); ctx.lineTo(1, 0); ctx.stroke(); ctx.restore();
+      });
+      [[0, 0], [.18, .1], [-.05, .2]].forEach(([a, b]) => { const g = ctx.createRadialGradient(a - .04, b - .04, .01, a, b, .13); g.addColorStop(0, '#FF8A8A'); g.addColorStop(1, '#B0101F'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(a, b, .12, 0, 7); ctx.fill(); });
+      ctx.restore();
+    };
+    holly(x + U * .07, y + h - U * .09, U * .1, false); holly(x + w - U * .07, y + h - U * .09, U * .1, true);
+    // title
+    const t1 = c.title || 'COFFRETS CADEAUX', t2 = c.subtitle || 'Idées cadeaux pour les Fêtes', t3 = c.line || '';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    let s1 = Math.round(U * .13); flFont(ctx, T.PRICE, s1); if (ctx.measureText(t1).width > w * .7) { s1 = Math.floor(s1 * w * .7 / ctx.measureText(t1).width); flFont(ctx, T.PRICE, s1); }
+    const tY = y + U * .07 + s1;
+    const gg = ctx.createLinearGradient(0, tY - s1, 0, tY); gg.addColorStop(0, '#FFF1B8'); gg.addColorStop(.5, '#E8C468'); gg.addColorStop(1, '#B8862E');
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = s1 * .12; ctx.shadowOffsetY = s1 * .05; ctx.fillStyle = gg; ctx.fillText(t1, x + w / 2, tY); ctx.restore();
+    const s2 = Math.round(s1 * .36); ctx.fillStyle = '#fff'; flFit(ctx, t2, w * .8, s2, T.SANS(800)); ctx.fillText(t2, x + w / 2, tY + s2 * 1.45);
+    let top = tY + s2 * 1.9;
+    if (t3) { const s3 = Math.round(s2 * .62); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = s3 * .3; ctx.fillStyle = '#F2D27A'; flFit(ctx, t3, w * .8, s3, T.SANS(700)); ctx.fillText(t3, x + w / 2, top + s3 * .9); ctx.restore(); top += s3 * 1.5; }
+    // boxes: 3 per row standing on a line, a gold label under each
+    const files = flyerUnitPhotos(u), labels = c.labels || {};
+    const loaded = await Promise.all(files.map(f => flyerImg(photoSrc(f))));
+    const items = []; loaded.forEach((t, i) => { if (t) { const m = u.members.find(mm => mm.photos[0] === files[i]); items.push({ t, f: files[i], m }); } });
+    const n = items.length, per = n <= 3 ? n : Math.ceil(n / 2), nr = Math.ceil(n / per);
+    const areaT = top + U * .005, areaB = y + h - U * .075, rowH = (areaB - areaT) / Math.max(1, nr);
+    const colW = (w - U * .12) / per, lS = Math.round(Math.min(colW * .1, U * .032));
+    const rects = [];
+    items.forEach((it, k) => {
+      const r = Math.floor(k / per), inRow = Math.min(per, n - r * per), j = k % per;
+      const cx = x + w / 2 + (j - (inRow - 1) / 2) * colW, floor = areaT + rowH * (r + 1) - lS * 2.1;
+      const t = it.t, ar = t.sw / t.sh, maxH = rowH - lS * 2.3, maxW = colW * .95;
+      let ih = maxH, iw = ih * ar; if (iw > maxW) { iw = maxW; ih = iw / ar; }
+      const ix = cx - iw / 2, iy = floor - ih;
+      ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(cx, floor, iw * .45, ih * .035 + 2, 0, 0, 7); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = U * .02; ctx.shadowOffsetY = U * .008;
+      if (!t.cut) { ctx.fillStyle = '#fff'; flRound(ctx, ix - U * .01, iy - U * .01, iw + U * .02, ih + U * .02, U * .015); ctx.fill(); ctx.shadowColor = 'transparent'; }
+      ctx.drawImage(t.img, t.sx, t.sy, t.sw, t.sh, ix, iy, iw, ih); ctx.restore();
+      const lab = (it.m && labels[it.m.code]) || '';
+      if (lab) {
+        flFit(ctx, lab, colW * .9, lS, T.SANS(800)); const lw = ctx.measureText(lab).width + lS * 1.2, lh = lS * 1.55;
+        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = lS * .3; ctx.fillStyle = '#C8102E'; flRound(ctx, cx - lw / 2, floor + lS * .35, lw, lh, lh / 2); ctx.fill(); ctx.restore();
+        ctx.strokeStyle = '#D9B45A'; ctx.lineWidth = Math.max(1.5, lS * .08); flRound(ctx, cx - lw / 2, floor + lS * .35, lw, lh, lh / 2); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, cx, floor + lS * .35 + lh / 2 + 1); ctx.textBaseline = 'alphabetic';
+      }
+      rects.push({ f: it.f, x: ix, y: iy, w: iw, h: ih, ax: ix, ay: iy, aw: iw, ah: ih });
+    });
+    return rects;
+  }
   async function flyerCard(ctx, u, x, y, w, h, base, T, S, fmtKey) {
+    if (u.cfg.xmas) return flyerXmasCard(ctx, u, x, y, w, h, base, T);
     const r0 = u.members[0];
     const P = Math.round(base * .06);
     const R = Math.round(base * .07);
@@ -7436,6 +7527,7 @@
     // price tag — pinned to the top-right corner, a little off the card
     const regUnit = r0.rp != null ? r0.rp / (r0.rq || 1) : null, promoUnit = r0.pp / (r0.pq || 1);
     const off = regUnit ? Math.floor(100 * (1 - promoUnit / regUnit)) : 0;
+    if (u.cfg.noPrice) return rects;                // shown without a price (e.g. gift boxes)
     const tg = flDrawTag(ctx, T, r0, x + w + Math.round(tagS * .08), y - Math.round(tagS * .16), tagS, w * .96);
     let tagBottom = tg.y + tg.h;
     if (regUnit && regUnit > promoUnit + 0.001) {
