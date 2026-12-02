@@ -466,7 +466,8 @@
      "w": 2,
      "h": 5
     }
-   }
+   },
+   "name": "Grona craquelins à la crème"
   },
   "0482002667019": {
    "sz": {
@@ -1123,7 +1124,9 @@
      "w": 2,
      "h": 3
     }
-   }
+   },
+   "name": "Gourmet pâtes de fruits 265g",
+   "note": "Orange et citron"
   },
   {
    "id": "gmx6ksr7t",
@@ -5744,7 +5747,8 @@
        "w": 2,
        "h": 5
       }
-     }
+     },
+     "name": "Grona craquelins à la crème"
     },
     "0482002667019": {
      "sz": {
@@ -6401,7 +6405,9 @@
        "w": 2,
        "h": 3
       }
-     }
+     },
+     "name": "Gourmet pâtes de fruits 265g",
+     "note": "Orange et citron"
     },
     {
      "id": "gmx6ksr7t",

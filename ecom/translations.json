@@ -6441,11 +6441,11 @@
    "ru": "Крият маринованные помидоры"
   },
   "pos-0482002667019": {
-   "src": "GOURMET FRUIT SLICES",
-   "fr": "Gourmet tranches de fruits (bonbons)",
-   "en": "Gourmet fruit slices (candy)",
-   "uk": "Gourmet фруктові дольки (цукерки)",
-   "ru": "Gourmet фруктовые дольки (конфеты)"
+   "src": "GOURMET PÂTES DE FRUITS ORANGE",
+   "fr": "Pâtes de fruits tranches d'orange 265 g",
+   "en": "Orange slices fruit jellies 265 g",
+   "uk": "Мармелад «Апельсинові дольки» 265 г",
+   "ru": "Мармелад «Апельсиновые дольки» 265 г"
   },
   "pos-0482002667043": {
    "src": "BONBON SOLNECHNIY VINOCHOK 500GR",
@@ -10322,7 +10322,7 @@
    "ru": "Goplana Mella желе в шоколаде вишня"
   },
   "pos-0482002667020": {
-   "src": "GOURMET FRUIT SLICES",
+   "src": "GOURMET PÂTES DE FRUITS CITRON",
    "fr": "Pâtes de fruits tranches de citron 265 g",
    "en": "Lemon slices fruit jellies 265 g",
    "uk": "Мармелад «Лимонні дольки» 265 г",
@@ -11034,6 +11034,27 @@
    "en": "Sadochok peach & apple juice with pulp 950 ml",
    "uk": "Садочок персиково-яблучний сік з м'якоттю 950 мл",
    "ru": "Садочок персиково-яблочный сок с мякотью 950 мл"
+  },
+  "pos-0482015663290": {
+   "src": "GRONA CRAQUELINS À LA CRÈME CLASSIQUE",
+   "fr": "Grona craquelins à la crème classiques",
+   "en": "Grona classic cream crackers",
+   "uk": "Крекер Grona Cream Cracker класичний",
+   "ru": "Крекер Grona Cream Cracker классический"
+  },
+  "pos-0021000300000": {
+   "src": "BEURRE NON SALÉ NOUVELLE ZELANDE",
+   "fr": "Beurre non salé de Nouvelle-Zélande",
+   "en": "New Zealand unsalted butter",
+   "uk": "Масло вершкове несолоне, Нова Зеландія",
+   "ru": "Масло сливочное несолёное, Новая Зеландия"
+  },
+  "pos-0482008841528": {
+   "src": "MORSKI MAQUEREAU SECHE SALÉ (POLOSATIK) 45GR",
+   "fr": "Morski maquereau séché salé (polosatik) 45 g",
+   "en": "Morski salted dried mackerel (polosatik) 45 g",
+   "uk": "Морські скумбрія сушено-солона (полосатик) 45 г",
+   "ru": "Морские скумбрия сушёно-солёная (полосатик) 45 г"
   }
  },
  "collections": {
