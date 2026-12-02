@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v314</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v315</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v314</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v315</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -7229,11 +7229,14 @@
     let uniC = 0, uniR = 0;
     const pages = []; let cur = lockedOn(0);
     if (uni) {
-      const list = all.map(it => Object.assign({}, it, { fix: null, lockPos: null }));
+      // holiday gift page (xmas group) gets a TV page of its own, full size
+      const bigs = all.filter(it => it.u.cfg.xmas).map(it => Object.assign({}, it, { fix: null, lockPos: null }));
+      const list = all.filter(it => !it.u.cfg.xmas).map(it => Object.assign({}, it, { fix: null, lockPos: null }));
       const nP = Math.max(1, Math.min(want, list.length));
       let k = 0;
       for (let pI = 0; pI < nP; pI++) { const take = Math.floor(list.length / nP) + (pI < list.length % nP ? 1 : 0); pages.push(list.slice(k, k + take)); k += take; }
       const nMax = Math.max(1, ...pages.map(x => x.length));
+      bigs.forEach(it => pages.push([it]));
       const aW = W - M * 2, aH = bodyBot - bodyTop;
       let bestSc = -1;
       for (let C = 1; C <= nMax; C++) {
@@ -7259,7 +7262,9 @@
     const units = pages[page] || [];
     let packed = uni ? null : flyerPack(units, cols);
     let place = uni ? [] : packed.place;
-    if (uni) {
+    const bigPage = uni && units.length === 1 && units[0].u.cfg.xmas;
+    if (bigPage) { cols = 2; uniR = 1; place = [{ r: 0, c: 0, w: 2, h: 1 }]; packed = { rows: 1, place }; }
+    else if (uni) {
       cols = uniC * 2;                       // half-cells so a short last row can sit centred
       units.forEach((it, i) => {
         const r = Math.floor(i / uniC), j = i % uniC;
@@ -7431,7 +7436,7 @@
     const files = flyerUnitPhotos(u), labels = c.labels || {};
     const loaded = await Promise.all(files.map(f => flyerImg(photoSrc(f))));
     const items = []; loaded.forEach((t, i) => { if (t) { const m = u.members.find(mm => mm.photos[0] === files[i]); items.push({ t, f: files[i], m }); } });
-    const n = items.length, per = n <= 3 ? n : Math.ceil(n / 2), nr = Math.ceil(n / per);
+    const n = items.length, per = (n <= 3 || w / h > 1.5) ? n : Math.ceil(n / 2), nr = Math.ceil(n / per);
     const areaT = top + U * .005, areaB = y + h - U * .075, rowH = (areaB - areaT) / Math.max(1, nr);
     const colW = (w - U * .12) / per, lS = Math.round(Math.min(colW * .1, U * .032));
     const rects = [];
