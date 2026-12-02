@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v317</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v318</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v317</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v318</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -15072,7 +15072,7 @@
     const push = (a, s, r) => { const A = (by[a] = by[a] || { subs: {}, n: 0, ph: 0, x: 0 }); (A.subs[s || '—'] = A.subs[s || '—'] || []).push(r); A.n++; if (r.nPhotos) A.ph++; if (r.alsoFrom) A.x++; };
     rows.forEach(r => {
       push(r.pl.a || '_none', r.pl.s, r);
-      r.pl.also.forEach(x => push(x, aisleSub(x, r.name), Object.assign({}, r, { alsoFrom: r.pl.a })));
+      // cross-listed aisles ("also") still show on the website; the app lists each item once, in its main aisle
     });
     const order = c._order.concat(['_none']).filter(a => by[a] && (!_ecomAisle || a === _ecomAisle));
     let lastZone = null;
@@ -15101,7 +15101,7 @@
   }
   function populateEcomAisles(rows) {
     const sel = $('#ecom-aisle'); if (!sel || !_aisleCfg) return;
-    const n = {}; rows.forEach(r => { const k = r.pl.a || '_none'; n[k] = (n[k] || 0) + 1; r.pl.also.forEach(x => { n[x] = (n[x] || 0) + 1; }); });
+    const n = {}; rows.forEach(r => { const k = r.pl.a || '_none'; n[k] = (n[k] || 0) + 1; });
     let html = '<option value="">ALL AISLES</option>';
     _aisleCfg.zones.forEach(z => {
       html += `<optgroup label="${escapeHtml(z.fr)}">` + z.aisles.map(a =>
@@ -15381,7 +15381,7 @@
     if (aisleView) ecomAisleStrip(searched);
     else $('#ecom-aisle-strip').innerHTML = '';
     const inAisle = searched.filter(r => !aisleView || !_ecomAisle
-      || (_ecomAisle === '_none' ? !r.pl.a : (r.pl.a === _ecomAisle || r.pl.also.includes(_ecomAisle))));
+      || (_ecomAisle === '_none' ? !r.pl.a : r.pl.a === _ecomAisle));
     _ecomRowsBase = inAisle;
     rows = inAisle.filter(r => ecomPass(r, _ecomFilter));
     _ecomRows = rows;
@@ -15477,7 +15477,7 @@
   // horizontal aisle strip (replaces the dropdown)
   function ecomAisleStrip(rows) {
     const el = $('#ecom-aisle-strip'); if (!el || !_aisleCfg) return;
-    const n = {}; rows.forEach(r => { const k = r.pl.a || '_none'; n[k] = (n[k] || 0) + 1; r.pl.also.forEach(x => { n[x] = (n[x] || 0) + 1; }); });
+    const n = {}; rows.forEach(r => { const k = r.pl.a || '_none'; n[k] = (n[k] || 0) + 1; });
     const keep = el.scrollLeft;
     el.innerHTML = `<button class="ex-aisle${!_ecomAisle ? ' on' : ''}" data-a="">All<i>${rows.length}</i></button>`
       + _aisleCfg._order.filter(a => n[a]).map(a => `<button class="ex-aisle${_ecomAisle === a ? ' on' : ''}" data-a="${a}">${escapeHtml(_aisleCfg._by[a].fr)}<i>${n[a]}</i></button>`).join('')
