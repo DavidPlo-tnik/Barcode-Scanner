@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v315</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v316</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v315</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v316</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -13894,12 +13894,17 @@
     const z = o.zone && OR_ZONE[o.zone]; if (!z) return '';
     return `<span style="display:inline-block;padding:1px 7px;border-radius:9px;background:${z[2]};color:#fff;font-weight:700;font-size:11px">${z[0]} · ${z[1]}</span>`;
   }
+  // beer / wine / cider in the order (POS depts 81 + 9, not the 0% ones): someone 18+ must receive it and show ID
+  function orHasAlc(o) {
+    return (o.items || []).some(it => { const p = DATA && DATA.products && DATA.products[it.code];
+      return p && ['81', '9'].includes(String(p[2])) && !/SANS ALC|\b0 ?%|\b0,0/i.test(String(p[0])); });
+  }
   function orCardHtml(o) {
     try {
       const picked = (orLS('orPick:' + o.id) || []).length, items = o.items || [];
       return `<button class="or-card st-${o.status}" data-id="${escapeHtml(o.id)}">
           <div class="or-c1"><b>${escapeHtml(o.name)}</b><span class="or-pill st-${o.status}">${orLabel(o)}${o._pending ? ' ·…' : ''}</span></div>
-          <div class="or-c2">${escapeHtml(o.customer || '')} ${orZoneChip(o)}<span>${o.created ? orAgo(o.created) : ''}</span></div>
+          <div class="or-c2">${escapeHtml(o.customer || '')} ${orZoneChip(o)}${orHasAlc(o) ? ' <span style="display:inline-block;padding:1px 7px;border-radius:9px;background:#B8862E;color:#fff;font-weight:700;font-size:11px">🪪 ALCOHOL · ID</span>' : ''}<span>${o.created ? orAgo(o.created) : ''}</span></div>
           <div class="or-c3">${items.length} items · est. ${orMoney(orEst(o))}${orDoor(o) ? ' · 💳 at door' : ' · 🏦 e-Transfer'}${o.subs ? ' · 🔄 subs OK' : ''}${o.instr || o.note ? ' · 🚪 instructions' : ''}${o.pos ? ` · <b>final ${orMoney(o.pos.total)}</b>` : ''}
             ${o.status === 'preparing' ? ` · picked ${picked}/${items.length}` : ''}
             ${o.deliver_on && ['paid', 'out_for_delivery'].includes(o.status) ? ` · deliver <b>${orDay(o.deliver_on)}</b>` : ''}</div>
@@ -14100,6 +14105,7 @@
         <span class="or-pay">${orDoor(o) ? '💳 Pays at the door (debit/credit)' : '🏦 Interac e-Transfer'}${DOOR_PAY && o.pay_name ? ' · ' + escapeHtml(o.pay_name) : ''}</span>
         <span class="${o.subs ? 'or-subs-yes' : 'or-subs-no'}">${o.subs ? '🔄 Substitutions OK (similar item, same or lower price)' : '✕ No substitutions: leave out what we don\'t have'}</span>
         ${o.zone ? `<span>🚚 ${orZoneChip(o)}${o.zone !== 'A' && o.zone !== '?' ? ' · deliver on this day only' : ''}</span>` : ''}
+        ${orHasAlc(o) ? `<div class="or-note" style="background:#FFF4D6">🪪 <b>Alcohol in this order:</b> hand it only to someone 18+ who shows photo ID. Nobody 18+ there: bring the alcohol back.</div>` : ''}
         ${o.ship > 0 ? `<div class="or-note" style="background:#FFF1D6">💲 <b>Delivery fee ${orMoney(o.ship)}:</b> ring it at the register with the groceries so the texted bill includes it.</div>` : ''}
         ${o.instr ? `<div class="or-note or-instr">🚪 <b>Delivery instructions:</b> ${escapeHtml(o.instr)}</div>` : ''}
         ${o.note ? `<div class="or-note">📝 <b>Note:</b> ${escapeHtml(o.note)}</div>` : ''}

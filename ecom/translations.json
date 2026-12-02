@@ -11440,6 +11440,153 @@
    "en": "Konti Bonjour 29 g",
    "uk": "Konti Бонжур 29 г",
    "ru": "Konti Бонжур 29 г"
+  },
+  "pos-0871480001728": {
+   "src": "Bavaria bière can.holland        6x500ml",
+   "fr": "Bavaria bière blonde 6 × 500 ml",
+   "en": "Bavaria lager 6 × 500 ml",
+   "uk": "Пиво Bavaria 6 × 500 мл",
+   "ru": "Пиво Bavaria 6 × 500 мл"
+  },
+  "pos-0871932702430": {
+   "src": "Boris bière can.slam               500ml",
+   "fr": "Boris bière forte 500 ml",
+   "en": "Boris strong beer 500 ml",
+   "uk": "Пиво Boris міцне 500 мл",
+   "ru": "Пиво Boris крепкое 500 мл"
+  },
+  "pos-0871480003659": {
+   "src": "Hollandia Premium bière can.lag. 4x500ml",
+   "fr": "Hollandia Premium lager 4 × 500 ml",
+   "en": "Hollandia Premium lager 4 × 500 ml",
+   "uk": "Пиво Hollandia Premium лагер 4 × 500 мл",
+   "ru": "Пиво Hollandia Premium лагер 4 × 500 мл"
+  },
+  "pos-0077181510012": {
+   "src": "Boréale bière can.rousse        12x355ml",
+   "fr": "Boréale Rousse 12 × 355 ml",
+   "en": "Boréale Red ale 12 × 355 ml",
+   "uk": "Пиво Boréale Rousse 12 × 355 мл",
+   "ru": "Пиво Boréale Rousse 12 × 355 мл"
+  },
+  "pos-0005691040622": {
+   "src": "PabstBR bière can.dry           12x355ml",
+   "fr": "Pabst Blue Ribbon Dry 12 × 355 ml",
+   "en": "Pabst Blue Ribbon Dry 12 × 355 ml",
+   "uk": "Пиво Pabst Blue Ribbon Dry 12 × 355 мл",
+   "ru": "Пиво Pabst Blue Ribbon Dry 12 × 355 мл"
+  },
+  "pos-0005691060106": {
+   "src": "Sapporo bière can.premium       6x355ml",
+   "fr": "Sapporo Premium 6 × 355 ml",
+   "en": "Sapporo Premium 6 × 355 ml",
+   "uk": "Пиво Sapporo Premium 6 × 355 мл",
+   "ru": "Пиво Sapporo Premium 6 × 355 мл"
+  },
+  "pos-0005691060504": {
+   "src": "Sapporo bière can.               4x500ml",
+   "fr": "Sapporo Premium 4 × 500 ml",
+   "en": "Sapporo Premium 4 × 500 ml",
+   "uk": "Пиво Sapporo Premium 4 × 500 мл",
+   "ru": "Пиво Sapporo Premium 4 × 500 мл"
+  },
+  "pos-0079871311091": {
+   "src": "CARIB LAGER 12X330ML",
+   "fr": "Carib Lager 12 × 330 ml",
+   "en": "Carib Lager 12 × 330 ml",
+   "uk": "Пиво Carib Lager 12 × 330 мл",
+   "ru": "Пиво Carib Lager 12 × 330 мл"
+  },
+  "pos-0062823547017": {
+   "src": "DIEU DU CIEL BIERE PECHE MORTEL 4X330ML",
+   "fr": "Dieu du Ciel! Péché Mortel 4 × 330 ml",
+   "en": "Dieu du Ciel! Péché Mortel 4 × 330 ml",
+   "uk": "Пиво Dieu du Ciel! Péché Mortel 4 × 330 мл",
+   "ru": "Пиво Dieu du Ciel! Péché Mortel 4 × 330 мл"
+  },
+  "pos-0077181510071": {
+   "src": "boreal cuivree 6x355ml",
+   "fr": "Boréale Cuivrée 6 × 355 ml",
+   "en": "Boréale Cuivrée 6 × 355 ml",
+   "uk": "Пиво Boréale Cuivrée 6 × 355 мл",
+   "ru": "Пиво Boréale Cuivrée 6 × 355 мл"
+  },
+  "pos-0005691078321": {
+   "src": "UNIBROUE  CE N.P.FIN DU MONDE",
+   "fr": "Unibroue La Fin du Monde 473 ml",
+   "en": "Unibroue La Fin du Monde 473 ml",
+   "uk": "Пиво Unibroue La Fin du Monde 473 мл",
+   "ru": "Пиво Unibroue La Fin du Monde 473 мл"
+  },
+  "pos-0008382012360": {
+   "src": "Guin.bière can.                  4x440ml",
+   "fr": "Guinness 4 × 440 ml",
+   "en": "Guinness 4 × 440 ml",
+   "uk": "Пиво Guinness 4 × 440 мл",
+   "ru": "Пиво Guinness 4 × 440 мл"
+  },
+  "pos-0067532576232": {
+   "src": "CARLSBERG ON 12X355ML",
+   "fr": "Carlsberg 12 × 355 ml",
+   "en": "Carlsberg 12 × 355 ml",
+   "uk": "Пиво Carlsberg 12 × 355 мл",
+   "ru": "Пиво Carlsberg 12 × 355 мл"
+  },
+  "pos-0006731178209": {
+   "src": "ArteNova vin rouge Australie          1l",
+   "fr": "ArteNova vin rouge Australie 1 L",
+   "en": "ArteNova red wine, Australia 1 L",
+   "uk": "Червоне вино ArteNova, Австралія 1 л",
+   "ru": "Красное вино ArteNova, Австралия 1 л"
+  },
+  "pos-0005604913762": {
+   "src": "W.trail vin chev sauv Australie  1l",
+   "fr": "Wolf Trail vin blanc Chev-Sauv Australie 1 L",
+   "en": "Wolf Trail Chev-Sauv white wine, Australia 1 L",
+   "uk": "Біле вино Wolf Trail Chev-Sauv, Австралія 1 л",
+   "ru": "Белое вино Wolf Trail Chev-Sauv, Австралия 1 л"
+  },
+  "pos-0006731178210": {
+   "src": "ArteNova vin rouge espagne            1l",
+   "fr": "ArteNova vin rouge Espagne 1 L",
+   "en": "ArteNova red wine, Spain 1 L",
+   "uk": "Червоне вино ArteNova, Іспанія 1 л",
+   "ru": "Красное вино ArteNova, Испания 1 л"
+  },
+  "pos-0005604913693": {
+   "src": "W.trail vin blc sauvignon Australie   1l",
+   "fr": "Wolf Trail sauvignon blanc Australie 1 L",
+   "en": "Wolf Trail Sauvignon Blanc, Australia 1 L",
+   "uk": "Біле вино Wolf Trail совіньйон блан, Австралія 1 л",
+   "ru": "Белое вино Wolf Trail совиньон блан, Австралия 1 л"
+  },
+  "pos-0062913080011": {
+   "src": "Beaupré cid.pétil.pom.mcintosh   4x473ml",
+   "fr": "Beaupré cidre pétillant McIntosh 4 × 473 ml",
+   "en": "Beaupré sparkling McIntosh cider 4 × 473 ml",
+   "uk": "Ігристий сидр Beaupré McIntosh 4 × 473 мл",
+   "ru": "Игристый сидр Beaupré McIntosh 4 × 473 мл"
+  },
+  "pos-0005604913615": {
+   "src": "Bù vin rouge pinot noir            750ml",
+   "fr": "Bù pinot noir 750 ml",
+   "en": "Bù Pinot Noir 750 ml",
+   "uk": "Червоне вино Bù піно нуар 750 мл",
+   "ru": "Красное вино Bù пино нуар 750 мл"
+  },
+  "pos-0068474610047": {
+   "src": "Rev b.alc.can.original  POMME        355ml",
+   "fr": "Rev boisson alcoolisée originale pomme 355 ml",
+   "en": "Rev original apple alcoholic drink 355 ml",
+   "uk": "Слабоалкогольний напій Rev яблуко 355 мл",
+   "ru": "Слабоалкогольный напиток Rev яблоко 355 мл"
+  },
+  "pos-0068474655719": {
+   "src": "Pepito bois.alc.sangria base cidre    4l",
+   "fr": "Pepito sangria à base de cidre 4 L",
+   "en": "Pepito cider-based sangria 4 L",
+   "uk": "Сангрія Pepito на основі сидру 4 л",
+   "ru": "Сангрия Pepito на основе сидра 4 л"
   }
  },
  "collections": {

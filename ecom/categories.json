@@ -52,7 +52,8 @@
     "bonbons",
     "chocolats",
     "grignotines",
-    "boissons"
+    "boissons",
+    "alcool"
    ],
    "uk": "Солодке та напої",
    "ru": "Сладкое и напитки"
@@ -229,6 +230,15 @@
    "subsEn": [],
    "uk": "Дім і господарство",
    "ru": "Дом и хозяйство"
+  },
+  {
+   "id": "alcool",
+   "fr": "Bières, vins & cidres",
+   "en": "Beer, wine & cider",
+   "subs": [],
+   "subsEn": [],
+   "uk": "Пиво, вино та сидр",
+   "ru": "Пиво, вино и сидр"
   }
  ],
  "codeRules": {
@@ -243,6 +253,22 @@
   "0078909140959": "pains"
  },
  "rules": [
+  {
+   "aisle": "boissons",
+   "re": "SANS ALC|\\b0 ?%|\\b0,0",
+   "depts": [
+    "81",
+    "9"
+   ]
+  },
+  {
+   "aisle": "alcool",
+   "re": ".",
+   "depts": [
+    "81",
+    "9"
+   ]
+  },
   {
    "aisle": "maison",
    "re": ".",
@@ -327,13 +353,6 @@
    "re": ".",
    "depts": [
     "32"
-   ]
-  },
-  {
-   "aisle": "boissons",
-   "re": ".",
-   "depts": [
-    "81"
    ]
   },
   {
@@ -554,6 +573,15 @@
    "to": "fromages",
    "re": "COTTAGE",
    "depts": null
+  },
+  {
+   "from": "boissons",
+   "to": "alcool",
+   "re": "SANS ALC|\\b0 ?%|\\b0,0",
+   "depts": [
+    "81",
+    "9"
+   ]
   }
  ],
  "frozenAisle": "surgeles",
@@ -821,7 +849,8 @@
   "bonbons",
   "chocolats",
   "grignotines",
-  "boissons"
+  "boissons",
+  "alcool"
  ],
  "_doc_order": "Display order of the aisles (site bar, shelves, app). Zones group them in the menu only."
 }
