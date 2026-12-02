@@ -877,7 +877,7 @@
     }
    },
    "name": "Elwest Fromage Cottage 454g",
-   "hide": false
+   "hide": true
   },
   {
    "id": "gmvilw9ze",
@@ -5281,7 +5281,7 @@
    ],
    "from": "2026-12-03",
    "to": "2026-12-09",
-   "at": "2026-12-02T19:45:04.509Z",
+   "at": "2026-12-02T19:45:07.093Z",
    "items": {
     "0023881500000": {
      "sz": {
@@ -6160,7 +6160,7 @@
       }
      },
      "name": "Elwest Fromage Cottage 454g",
-     "hide": false
+     "hide": true
     },
     {
      "id": "gmvilw9ze",
