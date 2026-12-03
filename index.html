@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v319</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v320</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v319</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v320</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12229,7 +12229,7 @@
     const pend = orPending();
     for (const id in pend) {
       const p = pend[id];
-      if (!p.entry || p.sent || Date.now() - (p.t || 0) < 20000 || Date.now() - (p.tryT || 0) < 20000) continue;
+      if (!p.entry || p.sent || Date.now() - (p.t || 0) < 6000 || Date.now() - (p.tryT || 0) < 8000) continue;
       p.tryT = Date.now(); orLS('orPending', pend);
       orSendAction(p.entry, p.oname, true);
     }
@@ -14039,7 +14039,11 @@
     const nPicked = o.items.filter((_, i) => picked.has(i)).length;
     const cat = (_ecomCatalog && _ecomCatalog.items) || {};
     const img = (it) => it.img || (cat[it.code] && cat[it.code].photos && cat[it.code].photos[0] ? photoSrc(cat[it.code].photos[0]) : '');
-    const holds = (_or.data.holds || []);
+    // held sales, the one that matches this order's items first
+    const want = new Set((o.items || []).map(it => orNorm(orPosKey(it.code))));
+    const hScore = (h) => (h.items || []).reduce((n, it) => n + (want.has(orNorm(it.code)) ? 1 : 0), 0);
+    const holds = (_or.data.holds || []).slice().sort((a, b) => hScore(b) - hScore(a));
+    const best = holds.length && hScore(holds[0]) > 0 && (holds.length < 2 || hScore(holds[0]) > hScore(holds[1])) ? 0 : -1;
     let act = '';
     switch (o.status) {
       case 'new':
@@ -14050,7 +14054,7 @@
       case 'on_hold':
         if (_or.data.pos_auto) {
           act = holds.length ? `<p class="or-hint">Which held sale is ${escapeHtml(o.name)}?</p>` + holds.map((h, i) => `
-            <div class="or-hold"><div><b>${orMoney(h.total)}</b> · ${escapeHtml(h.time || '')}${h.date && h.date !== new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) ? ' ' + escapeHtml(orDay(h.date)) : ''}<br><span>Register ${escapeHtml(String(h.register || '').replace(/^0+/, ''))}${h.cashier ? ' · ' + escapeHtml(h.cashier) : ''} · #${escapeHtml(h.ref || '')}</span></div>
+            <div class="or-hold"${i === best ? ' style="outline:2px solid #2E9E5B"' : ''}><div>${i === best ? '<span style="display:inline-block;padding:1px 7px;margin-bottom:3px;border-radius:9px;background:#2E9E5B;color:#fff;font-weight:700;font-size:11px">✓ MATCHES THIS ORDER</span><br>' : ''}<b>${orMoney(h.total)}</b> · ${escapeHtml(h.time || '')}${h.date && h.date !== new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) ? ' ' + escapeHtml(orDay(h.date)) : ''}<br><span>Register ${escapeHtml(String(h.register || '').replace(/^0+/, ''))}${h.cashier ? ' · ' + escapeHtml(h.cashier) : ''} · #${escapeHtml(h.ref || '')}</span></div>
             <button data-hold="${i}">USE THIS</button></div>
             ${h.items && h.items.length ? `<div class="or-rcpt">${orRcptLines(h.items)}${h.tax ? `<div class="or-rl or-rt"><span></span><b>Taxes${h.deposit ? ' + deposit' : ''}</b><em>${orMoney((h.tax || 0) + (h.deposit || 0))}</em></div>` : ''}</div>` : ''}`).join('')
             : `<p class="or-hint">Looking for the held sale… Put it on hold with <b>Sauvegarder</b>; it shows here within a minute.</p>`;
@@ -14183,6 +14187,8 @@
   // new orders show as a number on the tab even while you are elsewhere in the app
   // checked every minute on every phone with the staff passphrase -- the PIN is NOT needed for the alert
   setInterval(() => { if (!document.hidden && orPass()) orFetch(true); }, 60000);
+  // a step still marked "saving" is re-sent every few seconds on its own (not only on the next refresh)
+  setInterval(() => { if (!document.hidden && orPass() && navigator.onLine !== false) { try { orResendPending(); } catch (e) {} } }, 5000);
   setTimeout(() => { if (orPass()) orFetch(true); }, 5000);
   // back in the app (phone woke up / switched back): load the latest order steps right away
   document.addEventListener('visibilitychange', () => { if (!document.hidden && orPass()) { _or.loading = false; orFetch(true); } });
