@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v320</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v321</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v320</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v321</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12474,6 +12474,17 @@
     }
   }
   const OR_REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJUwMAKawQyUwRL3RhZCJK0Wg';   // Google: write a review for Marché Décarie
+
+  // When a payment received now gets delivered. Within 10 km: paid by noon on a weekday → today, else the
+  // next weekday. 10–20 km: only on that area's day (South Tue, North Wed, East Thu, West Fri).
+  function orPayDays(o) {
+    const now = new Date(), wd = { S: 2, N: 3, E: 4, W: 5 }[o.zone];
+    const ok = (d) => wd ? d.getDay() === wd : (d.getDay() >= 1 && d.getDay() <= 5);
+    const next = (d) => { const n = new Date(d); do { n.setDate(n.getDate() + 1); } while (!ok(n)); return n; };
+    const today = ok(now) && now.getHours() < 12;
+    const first = today ? now : next(now);
+    return { today, first, second: next(first), area: !!wd };
+  }
   function orMsg(o, kind) {
     const lg = orLang(o), first = o.first || '', em = PAY_EMAIL, name = o.name;
     const tot = orMoney4(o.pos ? o.pos.total : 0, lg);
@@ -12521,6 +12532,29 @@
       if (miss || extra) out.push('', ...(miss ? [W.miss] : []), ...(extra ? [W.extra] : []));
       out.push('', orDoor(o) ? W.door : W.pay);
       return out.join('\n');
+    }
+    if (kind === 'remind') {
+      const pd = orPayDays(o), loc = { fr: 'fr-CA', en: 'en-CA', uk: 'uk-UA', ru: 'ru-RU' }[lg];
+      const D = (d) => d.toLocaleDateString(loc, { weekday: 'long', month: 'long', day: 'numeric' });
+      const R = {
+        fr: { a: `Bonjour ${first}, ici Marché Décarie. Petit rappel : nous n'avons pas encore reçu le virement Interac pour votre commande ${name} (${tot}). Envoyez-le à ${em} en écrivant ${name} dans le message.`,
+              t: `Payé avant midi aujourd'hui : livré aujourd'hui. Sinon : livré ${D(pd.second)}.`,
+              f: `Payé avant midi le ${D(pd.first)} : livré ce jour-là. Sinon : ${D(pd.second)}.`,
+              z: `Votre secteur est livré une fois par semaine.`, e: 'Merci!' },
+        en: { a: `Hi ${first}, it's Marché Décarie. A quick reminder: we haven't received the Interac e-Transfer for your order ${name} (${tot}) yet. Please send it to ${em} with ${name} in the message.`,
+              t: `Paid before noon today: delivered today. Otherwise: delivered ${D(pd.second)}.`,
+              f: `Paid before noon on ${D(pd.first)}: delivered that day. Otherwise: ${D(pd.second)}.`,
+              z: `Your area gets deliveries once a week.`, e: 'Thank you!' },
+        uk: { a: `Вітаємо, ${first}! Це Marché Décarie. Нагадуємо: ми ще не отримали переказ Interac за замовлення ${name} (${tot}). Надішліть його на ${em}, вказавши ${name} у повідомленні.`,
+              t: `Оплата до 12:00 сьогодні — доставимо сьогодні. Інакше — ${D(pd.second)}.`,
+              f: `Оплата до 12:00 ${D(pd.first)} — доставимо цього дня. Інакше — ${D(pd.second)}.`,
+              z: `У ваш район доставляємо раз на тиждень.`, e: 'Дякуємо!' },
+        ru: { a: `Здравствуйте, ${first}! Это Marché Décarie. Напоминаем: мы ещё не получили перевод Interac за заказ ${name} (${tot}). Отправьте его на ${em}, указав ${name} в сообщении.`,
+              t: `Оплата до 12:00 сегодня — доставим сегодня. Иначе — ${D(pd.second)}.`,
+              f: `Оплата до 12:00 ${D(pd.first)} — доставим в этот день. Иначе — ${D(pd.second)}.`,
+              z: `В ваш район доставляем раз в неделю.`, e: 'Спасибо!' },
+      }[lg];
+      return [R.a, '', (pd.area ? R.z + ' ' : '') + (pd.today ? R.t : R.f), R.e].join('\n');
     }
     if (kind === 'cancel') return W.cancel;
     if (kind === 'review') return W.review;
@@ -14079,6 +14113,7 @@
         }
         act = orPayBox(o) + `<div class="or-total">${orMoney(o.pos && o.pos.total)}<span>waiting for the Interac e-Transfer (message: ${escapeHtml(o.name)})${_or.data.pay_auto ? ' · marked paid by itself when it arrives' : ''}</span></div>
           <button class="or-big" data-a="paid">💰 PAYMENT RECEIVED</button>
+          ${o.phone ? `<a class="or-big" style="background:#B8862E;color:#fff" href="${orSmsLink(o, orMsg(o, 'remind'))}">⏰ PAYMENT REMINDER · TEXT ${escapeHtml((o.first || 'CUSTOMER').toUpperCase())}</a>` : ''}
           <a class="or-link" href="${orSmsLink(o, orMsg(o, 'total'))}">Send the bill again</a>
           <button class="or-link" data-a="on_hold" data-fix="1">Fixed the sale at the register? Pick the corrected held sale</button>`; break;
       case 'paid':
