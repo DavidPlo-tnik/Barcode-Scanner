@@ -1089,7 +1089,8 @@
     "0482307765280",
     "0482307765279",
     "0482307765282",
-    "0482310582091"
+    "0482310582091",
+    "0062869366997"
    ],
    "sz": {
     "post": {
@@ -1103,14 +1104,15 @@
    "name": "Coffrets cadeaux",
    "title": "COFFRETS CADEAUX",
    "subtitle": "Idées cadeaux pour les Fêtes",
-   "line": "Boîtes de bonbons ROSHEN et ABK · en magasin et sur marchedecarie.ca",
+   "line": "Boîtes de bonbons ROSHEN et ABK, calendrier de l’Avent Bob Snail · en magasin et sur marchedecarie.ca",
    "labels": {
     "0482307765274": "Maison",
     "0482307765294": "Grande maison",
     "0482307765280": "Sapin de Noël",
     "0482307765279": "Auto du Père Noël",
     "0482307765282": "Ourson",
-    "0482310582091": "Coffret ABK n° 2"
+    "0482310582091": "Coffret ABK n° 2",
+    "0062869366997": "Calendrier de l'Avent"
    }
   },
   {
@@ -1404,6 +1406,9 @@
    "at": "2026-12-02"
   },
   "0020239400000": {
+   "at": "2026-12-02"
+  },
+  "0062869366997": {
    "at": "2026-12-02"
   }
  },
@@ -5275,7 +5280,8 @@
     "0482307765280",
     "0482307765279",
     "0482307765282",
-    "0482310582091"
+    "0482310582091",
+    "0062869366997"
    ],
    "from": "2026-12-03",
    "to": "2026-12-09",
@@ -6370,7 +6376,8 @@
       "0482307765280",
       "0482307765279",
       "0482307765282",
-      "0482310582091"
+      "0482310582091",
+      "0062869366997"
      ],
      "sz": {
       "post": {
@@ -6384,14 +6391,15 @@
      "name": "Coffrets cadeaux",
      "title": "COFFRETS CADEAUX",
      "subtitle": "Idées cadeaux pour les Fêtes",
-     "line": "Boîtes de bonbons ROSHEN et ABK · en magasin et sur marchedecarie.ca",
+     "line": "Boîtes de bonbons ROSHEN et ABK, calendrier de l’Avent Bob Snail · en magasin et sur marchedecarie.ca",
      "labels": {
       "0482307765274": "Maison",
       "0482307765294": "Grande maison",
       "0482307765280": "Sapin de Noël",
       "0482307765279": "Auto du Père Noël",
       "0482307765282": "Ourson",
-      "0482310582091": "Coffret ABK n° 2"
+      "0482310582091": "Coffret ABK n° 2",
+      "0062869366997": "Calendrier de l'Avent"
      }
     },
     {

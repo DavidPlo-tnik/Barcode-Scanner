@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v318</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v319</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v318</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v319</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -5831,7 +5831,7 @@
     if (u.members.length > 1) {
       const pick = flyerPicked(u);
       const ms = pick.length ? u.members.filter(m => pick.includes(m.code)) : u.members;
-      return ms.map(m => m.photos[0]).slice(0, 6 - xph.length).concat(xph);
+      return ms.map(m => m.photos[0]).slice(0, (u.cfg.xmas ? 8 : 6) - xph.length).concat(xph);   // gift page holds up to 8
     }
     const r = u.members[0];
     return (u.cfg.all ? r.photos.slice(0, 6 - xph.length) : [r.photos[0]]).concat(xph);
