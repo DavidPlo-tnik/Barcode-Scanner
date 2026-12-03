@@ -7611,7 +7611,13 @@
    "fr": "Veladis hareng",
    "en": "Veladis herring",
    "uk": "Veladis оселедець",
-   "ru": "Veladis сельдь"
+   "ru": "Veladis сельдь",
+   "desc": {
+    "fr": "<p><strong>Prix réduit : date dépassée (novembre).</strong> Ce hareng a été congelé toute sa durée de vie et nous avons vérifié sa qualité. Même produit, non expiré : 7,99 $.</p>",
+    "en": "<p><strong>Reduced price: past its date (November).</strong> This herring was kept frozen its whole shelf life and we checked its quality. Same product, not expired: $7.99.</p>",
+    "uk": "<p><strong>Знижена ціна: термін минув (листопад).</strong> Цей оселедець весь час зберігався замороженим, і ми перевірили його якість. Той самий продукт, не прострочений: 7,99 $.</p>",
+    "ru": "<p><strong>Сниженная цена: срок истёк (ноябрь).</strong> Эта сельдь всё время хранилась замороженной, и мы проверили её качество. Тот же продукт, не просроченный: 7,99 $.</p>"
+   }
   },
   "pos-0482309790680": {
    "src": "VELADIS SPRATS KILKA DANS LA SAUCE TOMATE",
