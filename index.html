@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v321</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v322</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v321</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v322</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12793,7 +12793,7 @@
   //  All three are private (locked with the staff passphrase like the sales data).
   // ════════════════════════════════════════════════════════════════
   let SUP_IDS = ['knv'];   // from suppliers/index.json
-  const _sup = { index: { suppliers: [], pref: {} }, byCode: {}, dirty: {}, cfg: {}, orders: null, view: 'home', sid: 'knv', draftId: null, filter: 'sugg', q: '', open: {}, saveT: null, matchQ: '', busy: false };
+  const _sup = { index: { suppliers: [], pref: {} }, byCode: {}, dirty: {}, cfg: {}, orders: null, view: 'home', sid: 'knv', draftId: null, filter: 'all', q: '', open: {}, saveT: null, matchQ: '', busy: false };
   const supKey = (s) => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
   const supMoney = (n) => n == null || isNaN(n) ? '—' : '$' + Number(n).toFixed(2);
   const supToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -13250,7 +13250,7 @@
         ${nSug ? `<button class="btn small" data-sa="fillsugg">FILL ${nSug} SUGGESTIONS</button>` : ''}
         <button class="btn small" data-sa="addprod">＋ ADD A PRODUCT</button></div>
       <input id="sup-q" class="sup-search" placeholder="Search their list or our products…" value="${escapeHtml(_sup.q)}" autocomplete="off">
-      <div class="or-chips">${[['sugg', 'SUGGESTED ' + nSug], ['in', 'IN ORDER ' + t.n], ['all', 'FULL LIST']].map(([f, l]) =>
+      <div class="or-chips">${[['all', 'FULL LIST'], ['sugg', 'SUGGESTED ' + nSug], ['in', 'IN ORDER ' + t.n]].map(([f, l]) =>
         `<button class="${_sup.filter === f && !q ? 'on' : ''}" data-sf="${f}">${l}</button>`).join('')}</div>
       ${_sup.filter === 'all' && !q ? '<div class="or-c3"><span class="sup-ok">Green outline</span> = we carry it (matched to our POS).</div>' : ''}
       ${Object.entries(sections).map(([s, its]) => { if (shown >= LIM) return ''; const part = its.slice(0, LIM - shown); shown += part.length; return `<div class="sup-sec">${escapeHtml(s)}</div>` + part.map(it => supLineHtml(c, it, d, cover)).join(''); }).join('') || '<div class="empty-state">NOTHING HERE</div>'}
@@ -13791,7 +13791,7 @@
         const a = b.dataset.sa;
         if (b.dataset.sid) _sup.sid = b.dataset.sid;
         if (a === 'home') { _sup.view = 'home'; _sup.linkK = null; supRender(); }
-        else if (a === 'order') { _sup.view = 'order'; supRender(); }
+        else if (a === 'order') { if (_sup.view === 'home') { _sup.filter = 'all'; _sup.q = ''; } _sup.view = 'order'; supRender(); }
         else if (a === 'match') { _sup.view = 'match'; _sup.linkK = null; _sup.linkSid = _sup.sid; _sup.matchQ = ''; _sup.listQ = ''; supRender(); }
         else if (a === 'matchlist') { _sup.linkK = null; _sup.matchQ = ''; supRender(); }
         else if (a === 'order' && _sup.view === 'match') { _sup.view = 'order'; _sup.linkK = null; _sup.matchQ = ''; supRender(); }
