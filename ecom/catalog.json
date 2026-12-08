@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T15:20:41.643Z",
+ "updated": "2026-12-08T15:20:44.498Z",
  "items": {
   "0021010800000": {
    "added": "2026-09-06",
@@ -8967,26 +8967,6 @@
     "photo": false,
     "price": false
    }
-  },
-  "0067926204259": {
-   "added": "2026-09-06",
-   "photos": [
-    "0067926204259_1789091394594.webp"
-   ],
-   "listed": false,
-   "status": "draft",
-   "group": "1-belevini-bagels",
-   "dept": "1",
-   "weekly": 16.39,
-   "scale": false,
-   "fresh": false,
-   "v": {
-    "title": false,
-    "size": false,
-    "photo": false,
-    "price": false
-   },
-   "oos": true
   },
   "0020235900000": {
    "added": "2026-07-29",
