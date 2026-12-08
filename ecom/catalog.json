@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T15:20:29.878Z",
+ "updated": "2026-12-08T15:20:41.643Z",
  "items": {
   "0021010800000": {
    "added": "2026-09-06",
@@ -8959,25 +8959,6 @@
    "group": "4-pelmen-pierogie-de",
    "dept": "4",
    "weekly": 13.98,
-   "scale": false,
-   "fresh": false,
-   "v": {
-    "title": false,
-    "size": false,
-    "photo": false,
-    "price": false
-   }
-  },
-  "0067926204260": {
-   "added": "2026-09-06",
-   "photos": [
-    "0067926204260_1789091326159.webp"
-   ],
-   "listed": false,
-   "status": "draft",
-   "group": "1-belevini-bagels",
-   "dept": "1",
-   "weekly": 17.88,
    "scale": false,
    "fresh": false,
    "v": {
