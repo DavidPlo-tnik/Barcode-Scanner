@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v322</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v323</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v322</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v323</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12808,6 +12808,10 @@
     for (const id of SUP_IDS) if (force || !_sup.cfg[id]) jobs.push((async () => {
       const { json } = await ghGetJsonAndSha(`suppliers/${id}.json`);
       if (json) _sup.cfg[id] = json;
+      // suppliers whose list came from a picture catalogue keep their product photos in a separate private file
+      if (json && json.imgFile) {
+        try { const im = (await ghGetJsonAndSha(json.imgFile)).json || {}; (json.list.items || []).forEach(it => { if (!it.img && im[it.sku]) it.img = im[it.sku]; }); } catch (e) {}
+      }
     })());
     if (force || !_sup.orders) jobs.push((async () => {
       const { json } = await ghGetJsonAndSha('suppliers/orders.json');
@@ -12935,7 +12939,7 @@
     return { date: String(o.receivedAt || o.sentAt || o.created).slice(0, 10), qty: l.recv != null ? l.recv : l.q + (l.free || 0), received: !!o.receivedAt };
   }
   function supSuggest(cfg, it, cover) {
-    const codes = supCodes(cfg, it); if (!codes.length || it.p == null) return null;
+    const codes = supCodes(cfg, it); if (!codes.length || (it.p == null && !cfg.noPrices)) return null;
     let rate = supRate(codes); const per = supUnitsPerBox(it);
     // two of THEIR lines sold under one of our codes (e.g. Barilo's bologna CP + SP, both rung as BOLOGNE PORC):
     // split our sales between them by what we last received of each, so the pair isn't ordered twice
@@ -13179,13 +13183,13 @@
     const margin = cost != null && our ? Math.round(100 * (our - cost) / our) : null;
     const posCost = p0[4];
     const costMove = cost != null && posCost && Math.abs(cost - posCost) > 0.05 * posCost;
-    const na = it.p == null;
+    const na = it.p == null && !c.noPrices;   // noPrices: a supplier that never lists prices (Tonsell): order by quantity anyway
     const per = it.unit === 'lb' ? '/lb' : it.unit === 'kg' ? '/kg' : '/u';
     return `<div class="sup-line${codes.length ? ' carried' : ''}${q ? ' in' : ''}${na ? ' na' : ''}" data-k="${escapeHtml(it.k)}"${codes.length ? ` data-peek="${escapeHtml(codes[0])}"` : ''}>
       <div class="sup-l1">
         ${codes.length ? productThumbHtml(codes[0], 40) : it.img ? `<img class="sup-img" src="${escapeHtml(it.img)}" loading="lazy" alt="">` : '<span class="sup-noimg">?</span>'}
         <div class="sup-names"><b>${escapeHtml(ourName || it.d)}</b>${ourName ? `<small>${escapeHtml(it.d)}</small>` : ''}
-          <small>${c.unit === 'kg' ? (na ? '<span class="sup-bad">no price</span>' : supMoney(it.p) + '/kg' + (it.ou ? ' (' + supMoney(cost) + ' a piece)' : '')) : `${escapeHtml(it.b || '?')} per box · ${na ? '<span class="sup-bad">no price on their list</span>' : supMoney(it.p) + per + ' = ' + supMoney(it.p * (it.bn || 0)) + '/box'}`}${our ? ' · we sell ' + supMoney(our) : ''}${margin != null ? ` · <b class="${margin < 25 ? 'sup-bad' : 'sup-ok'}">${margin}%</b>` : ''}${it.n ? ` · <span class="sup-new">${escapeHtml(it.n)}</span>` : ''}</small>
+          <small>${c.unit === 'kg' ? (na ? '<span class="sup-bad">no price</span>' : supMoney(it.p) + '/kg' + (it.ou ? ' (' + supMoney(cost) + ' a piece)' : '')) : `${escapeHtml(it.b || '?')} per box${it.sku ? ' · #' + escapeHtml(it.sku) : ''} · ${na ? '<span class="sup-bad">no price on their list</span>' : it.p == null ? 'no prices from this supplier' : supMoney(it.p) + per + ' = ' + supMoney(it.p * (it.bn || 0)) + '/box'}`}${our ? ' · we sell ' + supMoney(our) : ''}${margin != null ? ` · <b class="${margin < 25 ? 'sup-bad' : 'sup-ok'}">${margin}%</b>` : ''}${it.n ? ` · <span class="sup-new">${escapeHtml(it.n)}</span>` : ''}</small>
           ${codes.length ? `<small>${cd0 ? `🍬 sold under ${escapeHtml(((DATA.products[cd0.base] || [])[0] || '').trim())} ${supMoney((DATA.products[cd0.base] || [])[1])} with other items: no sales of its own` : sg && sg.rate ? 'sells ' + (sg.rate >= 10 ? Math.round(sg.rate) : sg.rate.toFixed(1)) + (it.ou ? ' pcs' : it.unit !== 'ea' ? ' kg' : '') + '/wk' : 'no recent sales'}${sg && sg.last ? ' · last: ' + sg.last.qty + (c.unit === 'kg' ? ' kg ' : ' bx ') + sg.last.date.slice(5) : ''}${costMove ? ` · <span class="sup-warn">cost ${supMoney(cost)} vs POS ${supMoney(posCost)}</span>` : ''}</small>` : ''}
         </div>
         <div class="sup-right">
@@ -13219,7 +13223,7 @@
   function supPaintTotals(el, c, d) {
     const t = supTotals(c, d), box = el.querySelector('.sup-total');
     if (!box) return;
-    box.querySelector('b').textContent = supMoney(t.total);
+    box.querySelector('b').textContent = c.noPrices ? t.boxes + ' boxes' : supMoney(t.total);
     box.querySelector('span').textContent = c.unit === 'kg' ? `${Math.round(t.boxes * 100) / 100} kg · ${t.n} products` : `${t.boxes} boxes${t.free ? ' + ' + t.free + ' free' : ''} · ${t.n} products`;
     const send = box.querySelector('[data-sa="send"]'); if (send) send.disabled = !t.n;
     const chip = el.querySelector('[data-sf="in"]'); if (chip) chip.textContent = 'IN ORDER ' + t.n;
@@ -13244,7 +13248,7 @@
     let shown = 0;
     el.innerHTML = `
       <div class="sup-top"><button class="or-refresh" data-sa="home">‹</button><div class="or-h">${escapeHtml(c.name)} · ORDER</div><span class="or-upd" id="sup-saved">${Object.keys(_sup.dirty).length ? 'not synced yet' : ''}</span></div>
-      <div class="sup-total"><div><b>${supMoney(t.total)}</b><span>${c.unit === 'kg' ? Math.round(t.boxes * 100) / 100 + ' kg' : t.boxes + ' boxes' + (t.free ? ' + ' + t.free + ' free' : '')} · ${t.n} products</span></div>
+      <div class="sup-total"><div><b>${c.noPrices ? t.boxes + ' boxes' : supMoney(t.total)}</b><span>${c.unit === 'kg' ? Math.round(t.boxes * 100) / 100 + ' kg' : t.boxes + ' boxes' + (t.free ? ' + ' + t.free + ' free' : '')} · ${t.n} products</span></div>
         <button class="btn primary" data-sa="send" ${t.n ? '' : 'disabled'}>SEND ›</button></div>
       <div class="sup-cover">Order enough for <select id="sup-cover">${[1, 2, 3, 4, 6, 8].map(w => `<option value="${w}"${w === cover ? ' selected' : ''}>${w} week${w > 1 ? 's' : ''}</option>`).join('')}</select>
         ${nSug ? `<button class="btn small" data-sa="fillsugg">FILL ${nSug} SUGGESTIONS</button>` : ''}
@@ -13263,7 +13267,7 @@
       supPaintTotals(el, c, supDraft(_sup.sid));
     };
     const setLine = (k, q, free, fa) => {
-      const it = byK[k]; if (!it || it.p == null) return;
+      const it = byK[k]; if (!it || (it.p == null && !c.noPrices)) return;
       const dd = supDraft(_sup.sid);
       q = Math.max(0, q | 0);
       if (fa) free = Math.floor(q / 10);
@@ -13356,12 +13360,13 @@
         out.push(`      × ${supMoney(price)}/kg → ${supMoney(price * l.q)}`);
         return;
       }
-      out.push(`${supQtyText(l)} box  ${it.sku ? it.sku + '  ' : ''}${it.d}`);
+      out.push(`${supQtyText(l)} box  ${it.sku ? it.sku + '  ' : ''}${it.d}${c.noPrices && l.free ? `  (+${l.free} free)` : ''}`);
+      if (c.noPrices) return;
       out.push(`      ${it.b || it.bn || '?'}/box × ${supMoney(price)}/${per} = ${supMoney(boxPrice)}/box → ${supMoney(boxPrice * l.q)}${l.free ? `  (+${l.free} free)` : ''}`);
     });
     out.push('', c.unit === 'kg' ? `Total weight: ${t.boxes} kg · ${t.n} products` : `Boxes: ${t.boxes}${t.free ? ' + ' + t.free + ' free' : ''} · ${t.n} products`);
     if (freeValue) out.push(`Free boxes worth: ${supMoney(freeValue)}`);
-    out.push(`TOTAL before taxes: ${supMoney(t.total)}`);
+    if (!c.noPrices) out.push(`TOTAL before taxes: ${supMoney(t.total)}`);
     return out.join('\n');
   }
   // what goes to the supplier: their code, their name, how many cases — nothing else
