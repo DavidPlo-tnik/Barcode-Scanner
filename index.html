@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v323</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v324</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v323</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v324</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12798,6 +12798,12 @@
   const supMoney = (n) => n == null || isNaN(n) ? '—' : '$' + Number(n).toFixed(2);
   const supToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
+  const _supImg = {};
+  function supAttachImg(id) {
+    const im = _supImg[id], c = _sup.cfg[id];
+    if (!im || !c || !c.list) return;
+    (c.list.items || []).forEach(it => { if (!it.img && im[it.sku]) it.img = im[it.sku]; });
+  }
   async function supLoad(force) {
     if (force || !_sup.indexLoaded) {
       const { json } = await ghGetJsonAndSha('suppliers/index.json');
@@ -12810,7 +12816,11 @@
       if (json) _sup.cfg[id] = json;
       // suppliers whose list came from a picture catalogue keep their product photos in a separate private file
       if (json && json.imgFile) {
-        try { const im = (await ghGetJsonAndSha(json.imgFile)).json || {}; (json.list.items || []).forEach(it => { if (!it.img && im[it.sku]) it.img = im[it.sku]; }); } catch (e) {}
+        // the photo file is over GitHub's 1 MB API limit: read it raw (the fetch wrapper unlocks it)
+        try {
+          if (!_supImg[id]) { const c = window.DECARIE_CONFIG || {}; const r = await fetch(`https://raw.githubusercontent.com/${c.GH_OWNER}/${c.GH_REPO}/${c.GH_BRANCH}/${json.imgFile}?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) _supImg[id] = await r.json(); }
+          supAttachImg(id);
+        } catch (e) {}
       }
     })());
     if (force || !_sup.orders) jobs.push((async () => {
@@ -12874,6 +12884,7 @@
   }
   async function supSaveCfg(id, fn) {
     _sup.cfg[id] = await supMutate(`suppliers/${id}.json`, fn);
+    supAttachImg(id);
     supIndexCodes();
   }
   async function supSaveOrders(fn) {
