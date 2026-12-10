@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v324</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v325</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v324</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v325</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12485,6 +12485,11 @@
     const first = today ? now : next(now);
     return { today, first, second: next(first), area: !!wd };
   }
+  // the morning we put an order together: its set delivery day, otherwise the next delivery day for its area (today if before noon)
+  function orAssembleDay(o) {
+    if (o.deliver_on && /^\d{4}-\d{2}-\d{2}$/.test(o.deliver_on)) { const d = new Date(o.deliver_on + 'T12:00:00'); if (d >= new Date(new Date().toDateString())) return d; }
+    return orPayDays(o).first;
+  }
   function orMsg(o, kind) {
     const lg = orLang(o), first = o.first || '', em = PAY_EMAIL, name = o.name;
     const tot = orMoney4(o.pos ? o.pos.total : 0, lg);
@@ -12555,6 +12560,17 @@
               z: `В ваш район доставляем раз в неделю.`, e: 'Спасибо!' },
       }[lg];
       return [R.a, '', (pd.area ? R.z + ' ' : '') + (pd.today ? R.t : R.f), R.e].join('\n');
+    }
+    if (kind === 'confirm') {
+      // order placed days ahead (outer areas get one delivery day a week): say when we assemble it and when to pay
+      const loc = { fr: 'fr-CA', en: 'en-CA', uk: 'uk-UA', ru: 'ru-RU' }[lg];
+      const dd = orAssembleDay(o), D = dd.toLocaleDateString(loc, { weekday: 'long', month: 'long', day: 'numeric' });
+      return {
+        fr: `Bonjour ${first}, ici Marché Décarie. Nous avons bien reçu votre commande ${name}, merci! Nous allons la préparer ${D} matin et vous texter le total. Soyez prêt(e) à envoyer votre virement Interac ce jour-là avant midi, pour une livraison le jour même. Merci!`,
+        en: `Hi ${first}, it's Marché Décarie. We got your order ${name}, thank you! We'll assemble it on ${D} morning and text you the total. Please be ready to send your Interac e-Transfer that day before noon so it's delivered the same day. Thank you!`,
+        uk: `Вітаємо, ${first}! Це Marché Décarie. Ми отримали ваше замовлення ${name}, дякуємо! Зберемо його ${D} зранку й надішлемо вам суму. Будь ласка, будьте готові надіслати переказ Interac того ж дня до 12:00 — тоді доставимо в той самий день. Дякуємо!`,
+        ru: `Здравствуйте, ${first}! Это Marché Décarie. Мы получили ваш заказ ${name}, спасибо! Соберём его ${D} утром и пришлём вам сумму. Пожалуйста, будьте готовы отправить перевод Interac в тот же день до 12:00 — тогда доставим в тот же день. Спасибо!`,
+      }[lg];
     }
     if (kind === 'cancel') return W.cancel;
     if (kind === 'review') return W.review;
@@ -14097,7 +14113,8 @@
     let act = '';
     switch (o.status) {
       case 'new':
-        act = `<button class="or-big" data-a="preparing">START PREPARING</button>`; break;
+        act = `${o.phone ? `<a class="or-big" style="background:#2E6FB8;color:#fff" href="${orSmsLink(o, orMsg(o, 'confirm'))}">📅 CONFIRM ORDER · ASSEMBLED ${escapeHtml(orAssembleDay(o).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase())} · TEXT ${escapeHtml((o.first || 'CUSTOMER').toUpperCase())}</a>` : ''}
+          <button class="or-big" data-a="preparing">START PREPARING</button>`; break;
       case 'preparing':
         act = `<p class="or-hint">Pick everything, ring it at the register and <b>put the sale on hold</b>. Then tap:</p>
           <button class="or-big" data-a="on_hold">ASSEMBLY DONE · ON HOLD AT REGISTER</button>`; break;

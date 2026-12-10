@@ -1,4 +1,4 @@
-const CACHE = 'decarie-v324';
+const CACHE = 'decarie-v325';
 const MODELS = 'decarie-models';   // studio-photo cut-out model: kept across app updates
 const ASSETS = [
   './manifest.webmanifest',
