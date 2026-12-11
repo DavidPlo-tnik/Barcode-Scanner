@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v327</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v328</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -2707,6 +2707,7 @@
     <button class="ex-ibtn" id="sc-open-btn" title="Daily stock check">📋<span id="sc-badge" class="sc-badge" hidden></span></button>
     <button class="ex-ibtn primary" id="ecom-add-btn" title="Add a product to the website">＋</button>
   </div>
+  <div id="ecom-notes-due"></div>
   <div class="ex-stats" id="ecom-progress-wrap"></div>
   <div class="ex-aisles" id="ecom-aisle-strip"></div>
   <div class="ex-bar">
@@ -3247,7 +3248,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v327</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v328</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -14384,6 +14385,51 @@
     el.className = _cq.err ? 'bad' : '';
     el.textContent = _cq.err ? '⚠ ' + n + ' change' + (n > 1 ? 's' : '') + ' not saved yet · retrying' : 'saving…';
   }
+  // Website notes tied to a price (catalog untilPrice + a note in translations.json, e.g. "past its date"):
+  // once the price changes or the item is marked out of stock, the note must come off. This lists them.
+  function ecomLivePrice(code) {
+    const e = Object.assign({}, (_editData && _editData.items && _editData.items[code]) || {});
+    const o = typeof overrideFor === 'function' ? overrideFor(code) : null;
+    if (o) { if (o.price != null) e.rp = o.price; ['pp', 'ps', 'pe', 'ap'].forEach(k => { if (k in o) e[k] = o[k]; }); }
+    return promoState(e) === 'active' && e.pp != null ? +e.pp : (e.rp != null ? +e.rp : null);
+  }
+  function ecomNotesDueList(cat) {
+    return Object.entries((cat && cat.items) || {}).filter(([c, it]) => it.untilPrice != null).map(([c, it]) => {
+      const p = ecomLivePrice(c);
+      const why = it.oos ? 'marked out of stock' : (p != null && Math.abs(p - it.untilPrice) > 0.004 ? `price is now ${priceText(c, p)} (was ${priceText(c, it.untilPrice)})` : '');
+      return { c, it, why };
+    }).filter(x => x.why);
+  }
+  function ecomNotesDue(cat) {
+    const box = $('#ecom-notes-due'); if (!box) return;
+    const due = ecomNotesDueList(cat);
+    box.innerHTML = due.map(x => `<div class="or-warn" style="margin-bottom:8px">🗒 <b>Remove the website note</b> on ${escapeHtml((((DATA && DATA.products) || {})[x.c] || [x.c])[0])}: ${escapeHtml(x.why)}.
+      <div style="margin-top:8px"><button class="btn primary" data-note-off="${escapeHtml(x.c)}">REMOVE NOTE</button></div></div>`).join('');
+    box.querySelectorAll('[data-note-off]').forEach(b => b.onclick = async () => {
+      const c = b.dataset.noteOff; b.disabled = true; b.textContent = 'Removing…';
+      try {
+        for (let attempt = 0; ; attempt++) {
+          const { json, sha } = await ghGetJsonAndSha('ecom/translations.json');
+          const doc = json || { products: {} }; const t = (doc.products || {})['pos-' + c];
+          if (!t || !t.desc) break;
+          delete t.desc;
+          try { await ghPutFile('ecom/translations.json', btoa(unescape(encodeURIComponent(JSON.stringify(doc, null, 1)))), 'website note removed ' + c, sha); break; }
+          catch (e) { if (!e.isConflict || attempt >= 3) throw e; }
+        }
+        await mutateEcomCatalog(cat2 => { if (cat2.items[c]) delete cat2.items[c].untilPrice; }, { wait: true });
+        showToast('Note removed — the website updates at the next sync');
+        ecomNotesDue(_ecomCatalog);
+      } catch (e) { b.disabled = false; b.textContent = 'REMOVE NOTE'; showToast('Could not remove: ' + e.message); }
+    });
+  }
+  // reminder when the app opens (once the sales data is in): a note that should come off the website
+  setTimeout(async () => {
+    try {
+      if (!GH_HAS_TOKEN) return;
+      const due = ecomNotesDueList(await fetchEcomCatalog());
+      if (due.length) showToast(`🗒 Remove the website note on ${(((DATA && DATA.products) || {})[due[0].c] || [due[0].c])[0]}${due.length > 1 ? ` (+${due.length - 1})` : ''}: ${due[0].why} — see ECOM`);
+    } catch (e) {}
+  }, 20000);
   async function mutateEcomCatalog(mutate, opts) {
     if (!GH_HAS_TOKEN) throw new Error('No GitHub token in config.js — catalog is read-only.');
     if (!_ecomCatalog) await fetchEcomCatalog();
@@ -15505,6 +15551,7 @@
     const nFeat = codes.filter(c => cat.items[c].featured).length;
     const nFix = _ecomAllRows.filter(r => ecomPass(r, 'tofix')).length;
     const tile = (f, val, lbl, cls, extra) => `<div class="ex-stat${cls ? ' ' + cls : ''}${_ecomFilter === f ? ' on' : ''}" data-tile="${f}"><b>${val}</b><span>${lbl}</span>${extra || ''}</div>`;
+    ecomNotesDue(cat);
     $('#ecom-progress-wrap').innerHTML = codes.length ? tile('nophoto', codes.length - nPh, 'NO PHOTO', codes.length - nPh ? 'warn' : '', `<div class="ex-meter" style="width:${pct}%"></div>`)
       + tile('oos', nOos, 'OUT OF STOCK', nOos ? 'bad' : '')
       + tile('featured', nFeat, '★ FEATURED', nFeat > FEATURED_TARGET ? 'warn' : '')
