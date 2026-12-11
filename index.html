@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v328</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v329</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3248,7 +3248,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v328</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v329</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12331,7 +12331,7 @@
       const r = rung[k] || (rung[k] = { q: 0, kg: 0, amt: 0, name: x.name || x.code });
       r.q += +x.q || 0; r.kg += +x.kg || 0; r.amt += +x.amt || 0;
     });
-    const lines = [];
+    const lines = [], low = [];
     for (const k in rung) {
       const g = byK[k], r = rung[k];
       let want = null, how = '';
@@ -12340,8 +12340,10 @@
       if (want == null) continue;
       const gap = +(r.amt - want).toFixed(2);
       if (gap >= Math.max(0.05, want * 0.01)) lines.push({ name: g.name, rungName: r.name, rung: +r.amt.toFixed(2), want: +want.toFixed(2), how, gap });
+      // rung LOWER than the website price: the register applied an in-store special (online pays the regular price)
+      else if (-gap >= Math.max(0.05, want * 0.01)) low.push({ name: g.name, rungName: r.name, rung: +r.amt.toFixed(2), want: +want.toFixed(2), how, gap: -gap });
     }
-    return { lines, total: +lines.reduce((a, l) => a + l.gap, 0).toFixed(2) };
+    return { lines, total: +lines.reduce((a, l) => a + l.gap, 0).toFixed(2), low, lowTotal: +low.reduce((a, l) => a + l.gap, 0).toFixed(2) };
   }
   // which register line replaced which ordered item: pair "not rung" with "rung but not ordered" by closest price
   function orSubPairs(o, mt) {
@@ -14214,6 +14216,11 @@
           ${(() => { const sp = orSubPairs(o, mt); return (sp.pairs.length ? `<div class="or-ok">🔄 Replacements (the text tells the customer):<br>${sp.pairs.map(pr => escapeHtml(pr.from.t) + ' → ' + escapeHtml(pr.to.name || pr.to.code)).join('<br>')}</div>` : '')
             + (sp.missing.length ? `<div class="or-warn">⚠ Ordered but NOT rung: ${sp.missing.map(it => escapeHtml(it.t)).join(', ')}</div>` : '')
             + (sp.extra.length ? `<div class="or-warn">＋ Rung but not in the order: ${sp.extra.map(it => escapeHtml(it.name || it.code)).join(', ')}</div>` : ''); })()}
+          ${(() => { const pg = orPriceGaps(o); if (!pg.low.length || ['paid', 'out_for_delivery', 'delivered', 'cancelled'].includes(o.status)) return '';
+            return `<div class="or-warn or-promo">🏷 <b>In-store special rung — online orders pay the regular price.</b> Change these lines at the register:<br>`
+              + pg.low.map(l => `• ${escapeHtml(l.name)}: rung ${orMoney(l.rung)}, online price ${escapeHtml(l.how)} = <b>${orMoney(l.want)}</b> (+${orMoney(l.gap)})`).join('<br>')
+              + `<div class="or-promo-tot">To add: <b>+${orMoney(pg.lowTotal)}</b></div>`
+              + `<span class="or-promo-how">At the register: recall the held sale, change the price of these lines to the online price, hold it again, then pick the held sale again here. This note disappears once the prices match.</span></div>`; })()}
           ${(() => { const pg = orPriceGaps(o); if (!pg.lines.length || ['paid', 'out_for_delivery', 'delivered', 'cancelled'].includes(o.status)) return '';
             return `<div class="or-warn or-promo">💲 <b>Rung higher than the price they ordered at</b> (a promo ended since ${escapeHtml(orDay(o.created))}). Honour the order price:<br>`
               + pg.lines.map(l => `• ${escapeHtml(l.name)}: rung ${orMoney(l.rung)}, ordered at ${escapeHtml(l.how)} = ${orMoney(l.want)} → <b>−${orMoney(l.gap)}</b>`).join('<br>')
