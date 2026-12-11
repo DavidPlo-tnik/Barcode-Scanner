@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v326</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v327</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3247,7 +3247,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v326</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v327</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12492,7 +12492,7 @@
   }
   function orMsg(o, kind) {
     const lg = orLang(o), first = o.first || '', em = PAY_EMAIL, name = o.name;
-    const tot = orMoney4(o.pos ? o.pos.total : 0, lg);
+    const tot = orMoney4(o.pos ? o.pos.total : 0, lg), got = orPaidSum(o), bal = orMoney4(orBalance(o) || 0, lg), gotS = orMoney4(got, lg);
     const mt = kind === 'total' ? orMatch(o) : null;
     const sp = mt ? orSubPairs(o, mt) : { pairs: [], missing: [], extra: [] };
     const nm = (x) => (orWebName(x.code, lg) || x.name || x.code || '').trim();
@@ -12535,10 +12535,14 @@
       const out = [W.hi + ' ' + (orBillSent(o) ? W.fixd : W.ready), '', ...orBillLines(o, lg), W.total];
       if (subs.length) out.push('', W.subs, ...subs);
       if (miss || extra) out.push('', ...(miss ? [W.miss] : []), ...(extra ? [W.extra] : []));
+      if (got) out.push('', { fr: `Déjà reçu : ${gotS}. Reste à payer : ${bal}.`, en: `Already received: ${gotS}. Balance to pay: ${bal}.`,
+        uk: `Уже отримано: ${gotS}. Залишок до сплати: ${bal}.`, ru: `Уже получено: ${gotS}. Остаток к оплате: ${bal}.` }[lg]);
+      if (got && orBalance(o) <= 0.005) { out.push({ fr: 'Rien de plus à payer. Merci!', en: 'Nothing more to pay. Thank you!', uk: 'Більше нічого сплачувати не потрібно. Дякуємо!', ru: 'Больше ничего платить не нужно. Спасибо!' }[lg]); return out.join('\n'); }
       out.push('', orDoor(o) ? W.door : W.pay);
       return out.join('\n');
     }
     if (kind === 'remind') {
+      const tot = got ? bal : orMoney4(o.pos ? o.pos.total : 0, lg);
       const pd = orPayDays(o), loc = { fr: 'fr-CA', en: 'en-CA', uk: 'uk-UA', ru: 'ru-RU' }[lg];
       const D = (d) => d.toLocaleDateString(loc, { weekday: 'long', month: 'long', day: 'numeric' });
       const R = {
@@ -12589,16 +12593,20 @@
   // ════════════════════════════════════════════════════════════════
   const RT_TESLA = true;    // Tesla delivered Dec 2026: 🚗 TESLA button + help line (sends the address to the Tesla app)
   const RT_STORE = { lat: 45.4766564, lng: -73.6145465, address: '3824 Boulevard Décarie, Montréal, QC H4A 3J7' };
-  const _rt = { day: null, off: new Set(), plan: null, busy: false, ret: true, stopMin: 5, start: null, err: '' };
+  const _rt = { day: null, off: new Set(), plan: null, busy: false, ret: true, stopMin: 5, start: null, err: '', unpaid: (() => { try { return localStorage.getItem('rtUnpaid') === '1'; } catch (e) { return false; } })() };
   const rtIsoDay = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   function rtCandidates() {
     if (!_or.data) return [];
     return _or.data.orders.map(orApplyPending)
-      .filter(o => ['paid', 'out_for_delivery'].includes(o.status) && (o.deliver_on || rtIsoDay(new Date())) <= _rt.day);
+      .filter(o => (['paid', 'out_for_delivery'].includes(o.status) && (o.deliver_on || rtIsoDay(new Date())) <= _rt.day)
+        || (_rt.unpaid && RT_UNPAID.includes(o.status) && rtIsoDay(orAssembleDay(o)) <= _rt.day));
   }
+  // planning ahead: orders not paid yet, on the day they should go out
+  const RT_UNPAID = ['new', 'preparing', 'on_hold', 'total_ready', 'payment_requested'];
   function rtDays() {
     const today = rtIsoDay(new Date()), set = new Set([today, rtIsoDay(orNextDay(new Date()))]);
-    if (_or.data) _or.data.orders.map(orApplyPending).forEach(o => { if (['paid', 'out_for_delivery'].includes(o.status) && o.deliver_on && o.deliver_on > today) set.add(o.deliver_on); });
+    if (_or.data) _or.data.orders.map(orApplyPending).forEach(o => { if (['paid', 'out_for_delivery'].includes(o.status) && o.deliver_on && o.deliver_on > today) set.add(o.deliver_on);
+      if (_rt.unpaid && RT_UNPAID.includes(o.status)) { const d = rtIsoDay(orAssembleDay(o)); if (d > today) set.add(d); } });
     return [...set].sort();
   }
   async function rtGeo(o) {
@@ -12742,12 +12750,13 @@
       <div class="rt-days">${rtDays().map(d => `<button data-d="${d}" class="${d === _rt.day ? 'on' : ''}">${d === rtIsoDay(new Date()) ? 'TODAY' : orDay(d).toUpperCase()}</button>`).join('')}</div>
       <div class="rt-sec">Orders to deliver (${cands.length}) <span>untick to leave one out</span></div>
       <div class="rt-orders">${cands.map(o => `<label class="rt-o"><input type="checkbox" data-id="${escapeHtml(o.id)}" ${_rt.off.has(o.id) ? '' : 'checked'}>
-          <span><b>${escapeHtml(o.name)}</b> ${escapeHtml(o.customer || '')}<small>${escapeHtml(o.address || 'no address')}${o.status === 'out_for_delivery' ? ' · already out' : ''}${o.deliver_on && o.deliver_on < _rt.day ? ' · late (' + orDay(o.deliver_on) + ')' : ''}</small></span></label>`).join('')
-        || '<div class="empty-state">No paid orders for this day.</div>'}</div>
+          <span><b>${escapeHtml(o.name)}</b> ${escapeHtml(o.customer || '')}<small>${escapeHtml(o.address || 'no address')}${RT_UNPAID.includes(o.status) ? ' · <b style="color:#ffcf6b">not paid yet</b>' : ''}${o.status === 'out_for_delivery' ? ' · already out' : ''}${o.deliver_on && o.deliver_on < _rt.day ? ' · late (' + orDay(o.deliver_on) + ')' : ''}</small></span></label>`).join('')
+        || `<div class="empty-state">No ${_rt.unpaid ? '' : 'paid '}orders for this day.</div>`}</div>
       <div class="rt-opts">
         <label>Leave at <input type="time" id="rt-start" value="${startVal}"></label>
         <label>Min per stop <input type="number" id="rt-stop" min="1" max="30" value="${_rt.stopMin}"></label>
         <label class="rt-chk"><input type="checkbox" id="rt-ret" ${_rt.ret ? 'checked' : ''}> Back to the store</label>
+        <label class="rt-chk"><input type="checkbox" id="rt-unpaid" ${_rt.unpaid ? 'checked' : ''}> Include orders not paid yet</label>
       </div>
       <button class="or-big" id="rt-go" ${_rt.busy || !cands.length ? 'disabled' : ''}>${_rt.busy ? 'Working out the best order…' : P ? '↻ RE-PLAN ROUTE' : '🧭 PLAN THE ROUTE'}</button>
       ${_rt.err ? `<p class="or-hint or-bad">${escapeHtml(_rt.err)}</p>` : ''}
@@ -12778,6 +12787,7 @@
     </div>`;
     $('#rt-x').onclick = rtClose;
     m.querySelectorAll('.rt-days button').forEach(b => b.onclick = () => { _rt.day = b.dataset.d; _rt.plan = null; rtRender(); });
+    const up = m.querySelector('#rt-unpaid'); if (up) up.onchange = () => { _rt.unpaid = up.checked; try { localStorage.setItem('rtUnpaid', up.checked ? '1' : ''); } catch (e) {} _rt.plan = null; rtRender(); };
     m.querySelectorAll('.rt-o input').forEach(c => c.onchange = () => { c.checked ? _rt.off.delete(c.dataset.id) : _rt.off.add(c.dataset.id); _rt.plan = null; rtRender(); });
     $('#rt-start').onchange = (e) => { const [h, mi] = e.target.value.split(':').map(Number); const d = new Date(); d.setHours(h, mi, 0, 0); _rt.start = d.getTime(); if (_rt.plan) rtPlan(); };
     $('#rt-stop').onchange = (e) => { _rt.stopMin = Math.max(1, Math.min(30, +e.target.value || 5)); if (_rt.plan) rtPlan(); };
@@ -13938,11 +13948,23 @@
     return `<b>${orMoney(p.amount)}</b> from <b>${escapeHtml(p.from || '?')}</b>${p.message ? ` · message “${escapeHtml(p.message)}”` : ' · no message'}`
       + `<br><span style="opacity:.75">${p.at ? escapeHtml(new Date(p.at).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : ''}${p.ref ? ' · ref ' + escapeHtml(p.ref) : ''}</span>`;
   }
+  // payments can come in parts (early transfer, then the balance): PC keeps them in o.payments
+  const orPaidSum = (o) => Math.round((o.payments || []).reduce((t, p) => t + (+p.amount || 0), 0) * 100) / 100;
+  const orBalance = (o) => o.pos && o.pos.total ? Math.round((o.pos.total - orPaidSum(o)) * 100) / 100 : null;
+  function orPartsHtml(o) {
+    const ps = o.payments || []; if (!ps.length || o.status === 'paid' && ps.length === 1) return '';
+    const bal = orBalance(o);
+    return `<div class="or-hint" style="color:#7ee2a8">💵 Received so far: <b>${orMoney(orPaidSum(o))}</b>${bal != null ? (bal > 0.005 ? ` · <b style="color:#ffcf6b">${orMoney(bal)} still to pay</b>` : ' · bill covered') : ' · bill not sent yet'}
+      ${ps.map(p => `<br><span style="opacity:.8">• ${orPayLine(p)}</span>`).join('')}</div>`;
+  }
   function orPayBox(o) {
     const ign = orLS('orPayIgn') || {};
     if (o.pay_issue && !ign[o.id + '|' + (o.pay_issue.ref || o.pay_issue.at)] && !['paid', 'out_for_delivery', 'delivered', 'cancelled'].includes(o.status))
       return `<div class="or-warn">💸 <b>Interac received — check it</b><br>${orPayLine(o.pay_issue)}<br>⚠ ${escapeHtml(o.pay_issue.why || '')}
-        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn primary" data-a="paid" style="flex:1">✓ ACCEPT AS PAID</button><button class="btn" data-payign="1" style="flex:1">Not for this order</button></div></div>`;
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn primary" data-a="paid" style="flex:1">✓ ACCEPT AS PAID</button><button class="btn" data-partissue="1" style="flex:1">COUNT AS PART PAYMENT</button><button class="btn" data-payign="1" style="flex:1">Not for this order</button></div></div>` + orPartsHtml(o);
+    if (o.pay_issue && o.pay_issue.over && !ign[o.id + '|' + (o.pay_issue.ref || o.pay_issue.at)] && o.status === 'paid')
+      return `<div class="or-warn">💸 <b>Paid more than the bill</b><br>${orPayLine(o.pay_issue)}<br>⚠ ${escapeHtml(o.pay_issue.why || '')}<div style="margin-top:8px"><button class="btn" data-payign="1">OK, handled</button></div></div>` + orPartsHtml(o);
+    if ((o.payments || []).length > 1 || ((o.payments || []).length && o.status !== 'paid')) return orPartsHtml(o);
     if (o.payment) return `<div class="or-hint" style="color:#7ee2a8">✓ Paid by Interac${o.payment.auto ? ' — marked automatically' : ''}: ${orPayLine(o.payment)}${o.payment.why ? '<br><span style="opacity:.75">' + escapeHtml(o.payment.why) + '</span>' : ''}</div>`;
     return '';
   }
@@ -14114,7 +14136,8 @@
     switch (o.status) {
       case 'new':
         act = `${o.phone ? `<a class="or-big" style="background:#2E6FB8;color:#fff" href="${orSmsLink(o, orMsg(o, 'confirm'))}">📅 CONFIRM ORDER · ASSEMBLED ${escapeHtml(orAssembleDay(o).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase())} · TEXT ${escapeHtml((o.first || 'CUSTOMER').toUpperCase())}</a>` : ''}
-          <button class="or-big" data-a="preparing">START PREPARING</button>`; break;
+          <button class="or-big" data-a="preparing">START PREPARING</button>
+          ${orPayBox(o)}<button class="or-link" data-partpay="1">＋ Paid early? Enter the amount received</button>`; break;
       case 'preparing':
         act = `<p class="or-hint">Pick everything, ring it at the register and <b>put the sale on hold</b>. Then tap:</p>
           <button class="or-big" data-a="on_hold">ASSEMBLY DONE · ON HOLD AT REGISTER</button>`; break;
@@ -14145,7 +14168,8 @@
           <button class="or-link" data-a="on_hold" data-fix="1">Fixed the sale at the register? Pick the corrected held sale</button>`; break;
         }
         act = orPayBox(o) + `<div class="or-total">${orMoney(o.pos && o.pos.total)}<span>waiting for the Interac e-Transfer (message: ${escapeHtml(o.name)})${_or.data.pay_auto ? ' · marked paid by itself when it arrives' : ''}</span></div>
-          <button class="or-big" data-a="paid">💰 PAYMENT RECEIVED</button>
+          <button class="or-big" data-a="paid">💰 PAYMENT RECEIVED${orPaidSum(o) ? ' (BALANCE ' + orMoney(orBalance(o)) + ')' : ''}</button>
+          <button class="or-link" data-partpay="1">＋ Received only part of it? Enter the amount</button>
           ${o.phone ? `<a class="or-big" style="background:#B8862E;color:#fff" href="${orSmsLink(o, orMsg(o, 'remind'))}">⏰ PAYMENT REMINDER · TEXT ${escapeHtml((o.first || 'CUSTOMER').toUpperCase())}</a>` : ''}
           <a class="or-link" href="${orSmsLink(o, orMsg(o, 'total'))}">Send the bill again</a>
           <button class="or-link" data-a="on_hold" data-fix="1">Fixed the sale at the register? Pick the corrected held sale</button>`; break;
@@ -14233,6 +14257,20 @@
       }
       b.disabled = true;
       await orAct(o, a);
+      orDetail();
+    });
+    m.querySelectorAll('[data-partpay]').forEach(b => b.onclick = async () => {
+      const v = parseFloat(String(prompt(`Amount received for ${o.name} ($):`, '') || '').replace(',', '.'));
+      if (!(v > 0)) return;
+      b.disabled = true; await orAct(o, 'part_pay', { amount: Math.round(v * 100) / 100 });
+      const raw = _or.data && _or.data.orders.find(x => x.id === o.id);
+      if (raw) raw.payments = (raw.payments || []).concat([{ amount: Math.round(v * 100) / 100, from: 'entered in the app', at: new Date().toISOString() }]);
+      orDetail();
+    });
+    m.querySelectorAll('[data-partissue]').forEach(b => b.onclick = async () => {
+      b.disabled = true; await orAct(o, 'part_pay', { from_issue: true });
+      const raw = _or.data && _or.data.orders.find(x => x.id === o.id);
+      if (raw && raw.pay_issue) { raw.payments = (raw.payments || []).concat([raw.pay_issue]); raw.pay_issue = null; }
       orDetail();
     });
     m.querySelectorAll('[data-payign]').forEach(b => b.onclick = async () => {
