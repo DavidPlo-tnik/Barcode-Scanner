@@ -7044,7 +7044,13 @@
    "fr": "BKK gâteau Kyiv",
    "en": "BKK Kyiv cake",
    "uk": "БКК Київський торт",
-   "ru": "БКК Киевский торт"
+   "ru": "БКК Киевский торт",
+   "desc": {
+    "fr": "<p><strong>Prix réduit : date dépassée (2 décembre).</strong> Ce gâteau a été conservé congelé et nous avons vérifié sa qualité.</p>",
+    "en": "<p><strong>Reduced price: past its date (December 2).</strong> This cake was kept frozen and we checked its quality.</p>",
+    "uk": "<p><strong>Знижена ціна: термін минув (2 грудня).</strong> Цей торт зберігався замороженим, і ми перевірили його якість.</p>",
+    "ru": "<p><strong>Сниженная цена: срок истёк (2 декабря).</strong> Этот торт хранился замороженным, и мы проверили его качество.</p>"
+   }
   },
   "pos-0482020587239": {
    "src": "GATEAU NAPOLEON BKK",
