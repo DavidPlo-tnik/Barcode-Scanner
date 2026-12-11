@@ -2627,7 +2627,7 @@
    "ru": "Огурцы для консервирования"
   },
   "pos-0020151300000": {
-   "src": "MELON D'EAU COUPÉ",
+   "src": "MELON D'EAU COUPE",
    "fr": "Melon d'eau coupé",
    "en": "Cut watermelon",
    "uk": "Нарізаний кавун",
@@ -3348,11 +3348,11 @@
    "ru": "Морковь по-корейски с чесноком"
   },
   "pos-0021011100000": {
-   "src": "LAIT CONDENSÉ CUIT (DULCE DE LECHE)",
-   "fr": "Lait condensé cuit (dulce de leche)",
-   "en": "Boiled condensed milk (dulce de leche)",
-   "uk": "Варене згущене молоко",
-   "ru": "Варёная сгущёнка"
+   "src": "LAIT CONDENSÉ CUIT (DULCE DE LECHE) SGUCHENKA",
+   "fr": "Sguchenka lait condensé cuit (dulce de leche)",
+   "en": "Sguchenka boiled condensed milk (dulce de leche)",
+   "uk": "Сгущенка варене згущене молоко",
+   "ru": "Сгущёнка варёная"
   },
   "pos-0021011600000": {
    "src": "Choucroute fermenté Kapusta",
@@ -4073,11 +4073,11 @@
    "ru": "Тушёнка куриная"
   },
   "pos-0062869366901": {
-   "src": "BOB SNAIL",
-   "fr": "Bob Snail",
-   "en": "Bob Snail",
-   "uk": "Bob Snail",
-   "ru": "Bob Snail"
+   "src": "BOB SNAIL Play",
+   "fr": "Bob Snail Play",
+   "en": "Bob Snail Play",
+   "uk": "Bob Snail Play",
+   "ru": "Bob Snail Play"
   },
   "pos-0062869366950": {
    "src": "BOB SNAIL",
@@ -10024,7 +10024,7 @@
    "ru": "Дрожжи быстродействующие Pripravka"
   },
   "pos-0082988200331": {
-   "src": "CAVIAR DE SAUMON",
+   "src": "RED GOLD CAVIAR DE SAUMON",
    "fr": "Caviar de saumon Red Gold 100 g",
    "en": "Red Gold salmon caviar 100 g",
    "uk": "Ікра лосося Red Gold 100 г",
@@ -10388,7 +10388,7 @@
    "ru": "Зефир Klim Tenderness с малиной 240 г"
   },
   "pos-0482011236507": {
-   "src": "ZEFIR",
+   "src": "ZEFIR BLANC-ROSE",
    "fr": "Zéphyr blanc et rose 260 g",
    "en": "White and pink zephyr 260 g",
    "uk": "Зефір біло-рожевий 260 г",
@@ -11835,6 +11835,132 @@
    "en": "Smirnoff Ice 6 × 355 ml",
    "uk": "Smirnoff Ice 6 × 355 мл",
    "ru": "Smirnoff Ice 6 × 355 мл"
+  },
+  "pos-0481152701452": {
+   "src": "SANTA BREMOR IVASI",
+   "fr": "Santa Bremor hareng ivasi",
+   "en": "Santa Bremor ivasi herring",
+   "uk": "Santa Bremor оселедець івасі",
+   "ru": "Santa Bremor сельдь иваси"
+  },
+  "pos-0481016805495": {
+   "src": "SANTA BREMOR POUR SHUBA",
+   "fr": "Santa Bremor hareng pour shuba",
+   "en": "Santa Bremor herring for shuba",
+   "uk": "Santa Bremor оселедець для «шуби»",
+   "ru": "Santa Bremor сельдь для «шубы»"
+  },
+  "pos-0460702209582": {
+   "src": "HUILE DE DE LIN",
+   "fr": "Huile de lin",
+   "en": "Flaxseed oil",
+   "uk": "Лляна олія",
+   "ru": "Льняное масло"
+  },
+  "pos-0460700992048": {
+   "src": "COUCHES POUR NAPOLEON",
+   "fr": "Couches de pâte pour gâteau Napoléon",
+   "en": "Napoleon cake layers",
+   "uk": "Коржі для торта «Наполеон»",
+   "ru": "Коржи для торта «Наполеон»"
+  },
+  "pos-0482309600792": {
+   "src": "CHUMAK PATE DE TOMATES",
+   "fr": "Chumak pâte de tomates",
+   "en": "Chumak tomato paste",
+   "uk": "Чумак томатна паста",
+   "ru": "Чумак томатная паста"
+  },
+  "pos-0021052300000": {
+   "src": "Pain au levain aux canneberges",
+   "fr": "Pain au levain aux canneberges",
+   "en": "Cranberry sourdough bread",
+   "uk": "Хліб на заквасці з журавлиною",
+   "ru": "Хлеб на закваске с клюквой"
+  },
+  "pos-0482310540882": {
+   "src": "VERES HARICOTS STYLE UKRAINIEN",
+   "fr": "Veres haricots à l'ukrainienne",
+   "en": "Veres Ukrainian-style beans",
+   "uk": "Верес квасоля по-українськи",
+   "ru": "Верес фасоль по-украински"
+  },
+  "pos-0482310540856": {
+   "src": "VERES TARTINADE AUX AUBERGINES",
+   "fr": "Veres tartinade d'aubergines",
+   "en": "Veres eggplant spread",
+   "uk": "Верес ікра баклажанна",
+   "ru": "Верес икра баклажанная"
+  },
+  "pos-0482310540045": {
+   "src": "VERES ZAKUSKA ZAKARPATSKA",
+   "fr": "Veres zakuska transcarpatienne",
+   "en": "Veres Zakarpatska zakuska",
+   "uk": "Верес закуска «Закарпатська»",
+   "ru": "Верес закуска «Закарпатская»"
+  },
+  "pos-0482310540934": {
+   "src": "VERES RAIFORT",
+   "fr": "Veres raifort",
+   "en": "Veres horseradish",
+   "uk": "Верес хрін",
+   "ru": "Верес хрен"
+  },
+  "pos-0077624103381": {
+   "src": "MCDAIRY CREME SURE 20% STYLE UKRAINIEN",
+   "fr": "McDairy crème sure 20 % à l'ukrainienne",
+   "en": "McDairy Ukrainian-style sour cream 20%",
+   "uk": "McDairy сметана 20% по-українськи",
+   "ru": "McDairy сметана 20% по-украински"
+  },
+  "pos-0020240000000": {
+   "src": "SAUCISSON DE CRACOVIE",
+   "fr": "Saucisson de Cracovie",
+   "en": "Krakowska sausage",
+   "uk": "Ковбаса «Краківська»",
+   "ru": "Колбаса «Краковская»"
+  },
+  "pos-0082988200273": {
+   "src": "WORLD CLASS HUILE DE TOURNESOL",
+   "fr": "World Class huile de tournesol",
+   "en": "World Class sunflower oil",
+   "uk": "World Class соняшникова олія",
+   "ru": "World Class подсолнечное масло"
+  },
+  "pos-0022678500000": {
+   "src": "CREPES PATATES ET CHAMPIGNONS",
+   "fr": "Crêpes aux pommes de terre et champignons",
+   "en": "Potato and mushroom crepes",
+   "uk": "Млинці з картоплею та грибами",
+   "ru": "Блинчики с картошкой и грибами"
+  },
+  "pos-0022678800000": {
+   "src": "CREPES AU FROMAGE SUCRÉ",
+   "fr": "Crêpes au fromage sucré",
+   "en": "Sweet cheese crepes",
+   "uk": "Млинці з солодким сиром",
+   "ru": "Блинчики со сладким творогом"
+  },
+  "pos-0022679900000": {
+   "src": "CREPES AU POULET",
+   "fr": "Crêpes au poulet",
+   "en": "Chicken crepes",
+   "uk": "Млинці з куркою",
+   "ru": "Блинчики с курицей"
+  },
+  "pos-0021006500000": {
+   "src": "Khachapuri au fromage",
+   "fr": "Khachapuri au fromage",
+   "en": "Cheese khachapuri",
+   "uk": "Хачапурі з сиром",
+   "ru": "Хачапури с сыром"
+  },
+  "pos-0021438800000": {
+   "src": "PATAUGER SECHE (KAMBALA) PLAICE",
+   "fr": "Plie séchée (kambala)",
+   "en": "Dried plaice (kambala)",
+   "uk": "Камбала сушена",
+   "ru": "Камбала сушёная"
   }
  },
  "collections": {
