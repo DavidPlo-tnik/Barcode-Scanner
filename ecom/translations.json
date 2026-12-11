@@ -7016,7 +7016,13 @@
    "fr": "BKK gâteau Gryliazhniy",
    "en": "BKK Gryliazhniy (nut brittle) cake",
    "uk": "БКК торт Грильяжний",
-   "ru": "БКК торт Грильяжный"
+   "ru": "БКК торт Грильяжный",
+   "desc": {
+    "fr": "<p><strong>Prix réduit : date dépassée (2 décembre).</strong> Ce gâteau a été conservé congelé et nous avons vérifié sa qualité.</p>",
+    "en": "<p><strong>Reduced price: past its date (December 2).</strong> This cake was kept frozen and we checked its quality.</p>",
+    "uk": "<p><strong>Знижена ціна: термін минув (2 грудня).</strong> Цей торт зберігався замороженим, і ми перевірили його якість.</p>",
+    "ru": "<p><strong>Сниженная цена: срок истёк (2 декабря).</strong> Этот торт хранился замороженным, и мы проверили его качество.</p>"
+   }
   },
   "pos-0482020587119": {
    "src": "GATEAU PRAGUE AU CERISES BKK",
@@ -8036,7 +8042,13 @@
    "fr": "Franzeluta gâteau aux cerises",
    "en": "Franzeluta cherry cake",
    "uk": "Францелюта торт вишневий",
-   "ru": "Францелюта торт вишнёвый"
+   "ru": "Францелюта торт вишнёвый",
+   "desc": {
+    "fr": "<p><strong>Prix réduit : date courte.</strong> Meilleur avant le 17 décembre 2026.</p>",
+    "en": "<p><strong>Reduced price: short date.</strong> Best before December 17, 2026.</p>",
+    "uk": "<p><strong>Знижена ціна: короткий термін.</strong> Найкраще до 17 грудня 2026.</p>",
+    "ru": "<p><strong>Сниженная цена: короткий срок.</strong> Годен до 17 декабря 2026.</p>"
+   }
   },
   "pos-0484000802422": {
    "src": "FRANZELUTA GATEAU NAPOLEON",

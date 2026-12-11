@@ -1804,7 +1804,8 @@
     "size": false,
     "photo": false,
     "price": false
-   }
+   },
+   "untilPrice": 19.99
   },
   "0482000019544": {
    "added": "2026-09-06",
@@ -3944,7 +3945,8 @@
     "size": false,
     "photo": false,
     "price": false
-   }
+   },
+   "untilPrice": 19.99
   },
   "0020237000000": {
    "added": "2026-07-30",
