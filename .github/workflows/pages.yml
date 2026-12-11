@@ -20,11 +20,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20          # a stuck deploy must never block the queue for long
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # publish only what the app needs: the old app versions in backups/ (170 MB) stay in the repo, not on the site
+      - run: rsync -a --exclude .git --exclude .github --exclude backups ./ _site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: '_site'
+          retention-days: 1
       - id: deployment
         uses: actions/deploy-pages@v4
