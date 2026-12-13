@@ -71,7 +71,10 @@ CARD="""{%- comment -%} Compact product card for the aisle shelves (home, "goes 
   </span>
   {%- unless product.available -%}<span class="dshelf__sold">{% if en %}Sold out{% else %}Épuisé{% endif %}</span>{%- endunless -%}
 </a>"""
-open(T+'snippets/decarie-shelf-card.liquid','w').write(quad(CARD))
+# the theme's copy has had hand changes since (in-store specials, pre-packed items per kg): keep it, only create it if missing
+import os as _os
+if not _os.path.exists(T+'snippets/decarie-shelf-card.liquid'):
+    open(T+'snippets/decarie-shelf-card.liquid','w').write(quad(CARD))
 
 SHELF_CSS="""
   .dshelf { padding: 1.4rem 0 .6rem; }
