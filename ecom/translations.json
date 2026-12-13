@@ -11961,6 +11961,20 @@
    "en": "Dried plaice (kambala)",
    "uk": "Камбала сушена",
    "ru": "Камбала сушёная"
+  },
+  "pos-0021014600000": {
+   "src": "SALADE MIMOSA",
+   "fr": "Salade Mimosa",
+   "en": "Mimosa salad",
+   "uk": "Салат «Мімоза»",
+   "ru": "Салат «Мимоза»"
+  },
+  "pos-0482028225001": {
+   "src": "ROSINKA BOISSON À L'ORANGE",
+   "fr": "Rosinka boisson à l'orange",
+   "en": "Rosinka orange soft drink",
+   "uk": "Rosinka напій апельсиновий",
+   "ru": "Rosinka напиток апельсиновый"
   }
  },
  "collections": {
