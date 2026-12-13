@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v329</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v330</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3248,7 +3248,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v329</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v330</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -10688,6 +10688,27 @@
 
   // ============== SEARCH ==============
   let searchTimer = null;
+  // Search in any language: the website names (FR/EN/UK/RU, ecom/translations.json) are searched too,
+  // and Cyrillic is also tried transliterated ("сметана" also finds SMETANA). The list still shows POS names.
+  let _srchTr = null, _srchTrLoading = null;
+  function srchLoadTr() {
+    if (_srchTr || _srchTrLoading) return _srchTrLoading;
+    _srchTrLoading = ghGetJsonAndSha('ecom/translations.json').then(({ json }) => {
+      const m = {};
+      Object.entries((json && json.products) || {}).forEach(([h, t]) => {
+        if (!h.startsWith('pos-') || !t) return;
+        m[h.slice(4)] = [t.fr, t.en, t.uk, t.ru].filter(Boolean).map(srchNorm).join(' | ');
+      });
+      _srchTr = m;
+    }).catch(() => { _srchTr = {}; });
+    return _srchTrLoading;
+  }
+  // lowercase, no accents, ё→е, Ukrainian і/ї/є/ґ → Russian-like spelling so one query finds both
+  const srchNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/ё/g, 'е').replace(/ї/g, 'і').replace(/є/g, 'е').replace(/ґ/g, 'г').replace(/[«»"“”]/g, '');
+  const SRCH_LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', і: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
+  const srchTranslit = (s) => s.replace(/[а-яі]/g, ch => SRCH_LAT[ch] != null ? SRCH_LAT[ch] : ch);
+
   async function doSearch(q) {
     const results = $('#search-results');
     q = q.trim().toLowerCase();
@@ -10701,6 +10722,11 @@
 
     // Accent-insensitive normalization ("crème" matches "creme")
     const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!_srchTr) { srchLoadTr().then(() => { const el = $('#search-input'); if (el && el.value.trim().toLowerCase() === q) doSearch(q); }); }
+    const trTokens = srchNorm(q).split(/\s+/).filter(Boolean);
+    const isCyr = /[а-яіїєґё]/.test(q);
+    const latTokens = isCyr ? trTokens.map(srchTranslit) : null;
+    const allIn = (hay, toks) => toks.every(t => hay.includes(t));
     const matches = [];
     const isNum = /^\d+$/.test(q);
     const limit = 50;
@@ -10740,6 +10766,12 @@
             if (best === 60) break;
           }
           score += best;
+        }
+        if (!all && _srchTr) {
+          // not in the POS name: try the website names in any language, then a Cyrillic query spelled in Latin
+          const tr = _srchTr[code];
+          if (tr && allIn(tr, trTokens)) { all = true; score = 30 * tokens.length; }
+          else if (latTokens && allIn(hay, latTokens)) { all = true; score = 25 * tokens.length; }
         }
         if (all) {
           matchScore = score;
