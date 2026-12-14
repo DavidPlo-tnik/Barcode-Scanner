@@ -2574,6 +2574,10 @@
   .ex-pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .ex-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #000; border: 0; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
   .ex-count { margin-left: auto; font-family: var(--font-display); font-size: 10px; color: var(--text-faint); white-space: nowrap; }
+  #app-ask-modal { z-index: 480 !important; }
+  .ask-body { font-size: 16px; line-height: 1.45; margin: 4px 0 18px; }
+  .ask-body .ask-code { font-family: var(--font-display); font-size: 20px; letter-spacing: .04em; color: var(--accent); display: block; margin-bottom: 6px; }
+  .ask-btns { display: flex; gap: 10px; } .ask-btns .btn { flex: 1; padding: 14px; font-size: 15px; }
   .modal.ex-sheet { z-index: 165; background: rgba(0,0,0,.55); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; padding-top: 40px; }
   .ex-panel { background: var(--bg); border-radius: 18px 18px 0 0; border-top: 1px solid var(--border); max-height: 100%; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
   .ex-sheet .modal-content { padding-bottom: 28px; }
@@ -2626,7 +2630,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v335</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v336</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -2722,6 +2726,19 @@
     <div class="empty-state">LOADING CATALOG…</div>
   </div>
 </section>
+
+<div class="modal ex-sheet" id="app-ask-modal">
+  <div class="ex-panel">
+    <div class="modal-header">
+      <span class="label" id="app-ask-title"></span>
+      <div class="actions"><button class="close" id="app-ask-x">×</button></div>
+    </div>
+    <div class="modal-content">
+      <div id="app-ask-body" class="ask-body"></div>
+      <div class="ask-btns"><button class="btn" id="app-ask-no">Cancel</button><button class="btn primary" id="app-ask-ok">OK</button></div>
+    </div>
+  </div>
+</div>
 
 <div class="modal ex-sheet" id="ecom-filter-modal">
   <div class="ex-panel">
@@ -3252,7 +3269,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v335</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v336</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -8047,13 +8064,30 @@
   // Flow: scan/type a barcode that is not in the POS -> confirm -> owner PIN -> scan or search the item to
   // copy from -> the normal POS editor opens on the NEW code, filled with the copied item's data -> adjust ->
   // APPLY TO POS queues {op:'new_item', model, ...changes}: the PC copies the model's rows, then applies the changes.
-  let _niPick = null, _niAfterPin = null;
-  function niStart(raw) {
+  let _niPick = null, _niAfterPin = null, _niAsking = false;
+  // in-app yes/no sheet (same look as the rest of the app) instead of the browser's confirm()
+  function appAsk(title, bodyHtml, okText) {
+    return new Promise(res => {
+      const m = $('#app-ask-modal');
+      $('#app-ask-title').textContent = title;
+      $('#app-ask-body').innerHTML = bodyHtml;
+      $('#app-ask-ok').textContent = okText || 'OK';
+      const done = v => { m.classList.remove('open'); $('#app-ask-ok').onclick = $('#app-ask-no').onclick = $('#app-ask-x').onclick = m.onclick = null; res(v); };
+      $('#app-ask-ok').onclick = () => done(true);
+      $('#app-ask-no').onclick = $('#app-ask-x').onclick = () => done(false);
+      m.onclick = e => { if (e.target === m) done(false); };
+      m.classList.add('open');
+    });
+  }
+  async function niStart(raw) {
     const r = niPosCode(raw);
     if (r.err) { showToast(r.err, true); return; }
     const ex = lookup(raw);
     if (ex) { openPosDirect(ex.code); return; }
-    if (!confirm(raw + ' is not in the POS.\n\nCreate a new item?')) return;
+    if (_niAsking) return; _niAsking = true;
+    const yes = await appAsk('NOT IN THE POS', `<span class="ask-code">${escapeHtml(raw)}</span>This barcode is not in the POS yet. Create a new item?`, '＋ CREATE NEW ITEM');
+    _niAsking = false;
+    if (!yes) return;
     if (_posUnlocked && _pinRole === 'staff') { showToast('New items need the owner PIN', true); return; }
     if (!_posUnlocked) {
       _niAfterPin = { code: r.code, raw };
@@ -9757,7 +9791,7 @@
 
     if (_pdCtx.newFrom) {
       const nm = $('#pd-title').value.trim();
-      if (nm === ((_pdCtx.original.name || '').trim()) && !confirm('The name is still the copied item\'s name.\n\nCreate it anyway?')) return;
+      if (nm === ((_pdCtx.original.name || '').trim()) && !(await appAsk('SAME NAME', 'The name is still the copied item\'s name.<br>Create it anyway?', 'CREATE ANYWAY'))) return;
       ch.op = 'new_item'; ch.model = _pdCtx.newFrom; ch.code = _pdCtx.code;
       const nb = $('#pd-save'); nb.disabled = true; nb.textContent = 'Creating…';
       try {
