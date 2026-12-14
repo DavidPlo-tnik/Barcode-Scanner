@@ -798,6 +798,12 @@
   .cost-line .cl-lbl { font-family: var(--font-display); font-size: 9.5px; letter-spacing: .12em; color: var(--text-dim); }
   .cost-line b { font-family: var(--font-display); font-size: 15px; color: var(--text); }
   .cost-line .cl-sub { font-size: 11px; color: var(--text-dim); }
+  .ni-form label { display: block; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--muted, #888); margin: 12px 0 4px; text-transform: uppercase; }
+  .ni-form input, .ni-form select { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 16px; }
+  .ni-row { display: flex; gap: 8px; } .ni-row > div { flex: 1; min-width: 0; }
+  .ni-note { font-size: 13px; margin-top: 6px; } .ni-ok { color: #1a8f3c; } .ni-bad { color: #c62828; }
+  .ni-model { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; line-height: 1.5; }
+  .ni-pick { padding: 9px 10px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 14px; }
   .photo-scan-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; margin: 8px 0 10px; border-radius: 12px; border: 1px dashed var(--border); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
   .stat-grid {
     display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
@@ -2623,7 +2629,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v331</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v332</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -2910,6 +2916,7 @@
       <button class="ed-scan-btn" id="ed-scan-btn"><span>⌘</span> Scan an item</button>
       <button class="photo-scan-btn" id="ed-photo-btn" type="button" style="margin-top:-2px;">🖼 Barcode from a photo</button>
       <input type="text" id="ed-search" class="ed-search" placeholder="or search by name / barcode" autocomplete="off" />
+      <button class="photo-scan-btn" id="ed-new-btn" type="button" style="margin-top:0;">＋ New item (not in the POS yet)</button>
       <div id="ed-scanner-wrap" style="display:none;">
         <div class="ed-scan-view">
           <video id="ed-video" playsinline muted></video>
@@ -3248,7 +3255,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v331</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v332</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -8021,6 +8028,110 @@
     }
     out.sort((a, b) => (b.sales ? b.sales.ta : 0) - (a.sales ? a.sales.ta : 0));
     edRenderResults(out);
+    if (!out.length && /^\d{8,13}$/.test(q) && !isStaff())
+    { $('#ed-results').innerHTML = `<div class="empty-state">Not in the POS.</div><button class="photo-scan-btn" type="button" id="ni-from-search">＋ Create ${q} as a new item</button>`;
+      $('#ni-from-search').addEventListener('click', () => niOpen(q)); }
+  }
+
+  // ===== NEW ITEM (owner) =====
+  // The PC applier copies the MODEL item's rows (department, sub-dept, taxes, deposit, supplier,
+  // flags) under the new code, then writes the name / size / price / cost typed here.
+  // POS codes are the barcode WITHOUT its check digit, padded to 13 (UPC 062356548282 -> 0006235654828).
+  function niPosCode(raw) {
+    const d = String(raw || '').replace(/\D/g, '');
+    if (![8, 12, 13].includes(d.length)) return { err: 'Scan or type the FULL barcode (8, 12 or 13 digits)' };
+    const body = d.slice(0, -1), chk = +d.slice(-1);
+    let sum = 0; body.split('').reverse().forEach((x, i) => { sum += (+x) * (i % 2 === 0 ? 3 : 1); });
+    if ((10 - sum % 10) % 10 !== chk) return { err: 'The last digit does not check out: re-scan or re-type the barcode' };
+    return { code: body.padStart(13, '0') };
+  }
+  let _ni = null;
+  function niOpen(barcode) {
+    if (isStaff()) { showToast('Owner PIN only', true); return; }
+    _ni = { model: null };
+    const el = $('#ed-results');
+    el.innerHTML = `<div class="ni-form">
+      <div style="font-size:18px;font-weight:800;margin-top:6px;">＋ New item</div>
+      <label>Barcode</label><input id="ni-bc" inputmode="numeric" value="${escapeHtml(barcode || '')}" placeholder="scan or type the full barcode">
+      <div class="ni-note" id="ni-bc-note"></div>
+      <label>Copy settings from (a similar item)</label><input id="ni-mq" placeholder="search: same brand / same kind of product" autocomplete="off">
+      <div id="ni-mlist"></div><div id="ni-model"></div>
+      <label>Name on the receipt (max 40)</label><input id="ni-pt" maxlength="40" placeholder="e.g. PAKMAYA LEVURE INSTANTANEE">
+      <label>Full name (max 60)</label><input id="ni-t" maxlength="60" placeholder="same as above if empty">
+      <div class="ni-row"><div><label>Size</label><input id="ni-sn" inputmode="decimal" placeholder="454"></div>
+        <div><label>Unit</label><select id="ni-su"><option>G</option><option>KG</option><option>ML</option><option>L</option><option>UN</option></select></div></div>
+      <div class="ni-row"><div><label>Price $</label><input id="ni-p" inputmode="decimal" placeholder="4.99"></div>
+        <div><label>Unit cost $</label><input id="ni-c" inputmode="decimal" placeholder="3.04"></div>
+        <div><label>Per case</label><input id="ni-cq" inputmode="numeric" placeholder="20"></div></div>
+      <div class="ni-note" id="ni-margin"></div>
+      <button class="btn primary" id="ni-go" style="width:100%;margin-top:16px;padding:14px;font-size:16px;">CREATE IN POS</button>
+      <button class="btn" id="ni-cancel" style="width:100%;margin-top:8px;">Cancel</button>
+    </div>`;
+    const bc = $('#ni-bc'), upd = () => {
+      const r = niPosCode(bc.value), n = $('#ni-bc-note');
+      if (!bc.value) { n.innerHTML = ''; return; }
+      if (r.err) { n.className = 'ni-note ni-bad'; n.textContent = r.err; return; }
+      const ex = lookup(bc.value);
+      if (ex) { n.className = 'ni-note ni-bad'; n.innerHTML = `Already in the POS: ${escapeHtml(ex.name || '')} (${ex.code})`; return; }
+      n.className = 'ni-note ni-ok'; n.textContent = 'POS code ' + r.code + ' · not in the POS yet ✓';
+    };
+    bc.addEventListener('input', upd); upd();
+    $('#ni-mq').addEventListener('input', e => niModelSearch(e.target.value));
+    ['ni-p', 'ni-c'].forEach(id => $('#' + id).addEventListener('input', niMargin));
+    $('#ni-go').addEventListener('click', niSubmit);
+    $('#ni-cancel').addEventListener('click', () => { _ni = null; edSearch($('#ed-search').value); });
+    (barcode ? $('#ni-mq') : bc).focus();
+  }
+  function niMargin() {
+    const p = parseFloat($('#ni-p').value), c = parseFloat($('#ni-c').value), el = $('#ni-margin');
+    if (p > 0 && c > 0) { const m = (p - c) / p * 100; el.className = 'ni-note ' + (m >= 35 ? 'ni-ok' : 'ni-bad'); el.textContent = 'Margin ' + m.toFixed(0) + '%'; }
+    else el.textContent = '';
+  }
+  function niModelSearch(q) {
+    const list = $('#ni-mlist'); q = (q || '').trim();
+    if (q.length < 2) { list.innerHTML = ''; return; }
+    const norm = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const tk = norm(q).split(/\s+/).filter(Boolean), out = [];
+    for (const code in DATA.products) {
+      const n = DATA.products[code][0]; if (!n) continue;
+      if (tk.every(t => norm(n + ' ' + code).includes(t))) out.push(lookup(code));
+    }
+    out.sort((a, b) => (b.sales ? b.sales.ta : 0) - (a.sales ? a.sales.ta : 0));
+    list.innerHTML = out.slice(0, 8).map(p => `<div class="ni-pick" data-code="${p.code}">${escapeHtml(p.name || '')} <span style="opacity:.6">${p.sizeStr ? '· ' + escapeHtml(p.sizeStr) : ''} · ${p.price != null ? fmtMoney(p.price) : ''}</span></div>`).join('') || '<div class="ni-note">No match</div>';
+    list.querySelectorAll('.ni-pick').forEach(r => r.addEventListener('click', () => niPickModel(r.dataset.code)));
+  }
+  function niPickModel(code) {
+    const p = lookup(code); if (!p) return;
+    _ni.model = p.code;
+    $('#ni-mlist').innerHTML = ''; $('#ni-mq').value = '';
+    const sub = (typeof edSubdeptName === 'function') ? edSubdeptName : null;
+    $('#ni-model').innerHTML = `<div class="ni-model"><b>Copying from:</b> ${escapeHtml(p.name || '')} (${p.code})<br>
+      Department: ${escapeHtml(p.dept || String(p.deptCode || '—'))} · Taxes: ${p.taxed ? 'yes' : 'no'}${p.unitsPerCase ? ' · ' + p.unitsPerCase + ' per case' : ''}<br>
+      <span style="opacity:.7">Sub-dept, supplier, deposit and register flags are copied too.</span></div>`;
+    const su = (p.sizeStr || '').match(/[A-Z]+$/i);
+    if (su) { const u = su[0].toUpperCase().replace(/^GR?$/, 'G'); if ([...$('#ni-su').options].some(o => o.value === u)) $('#ni-su').value = u; }
+    if (!$('#ni-cq').value && p.unitsPerCase > 1) $('#ni-cq').value = p.unitsPerCase;
+    $('#ni-pt').focus();
+  }
+  async function niSubmit() {
+    const r = niPosCode($('#ni-bc').value);
+    if (r.err) { showToast(r.err, true); return; }
+    if (lookup($('#ni-bc').value)) { showToast('Already in the POS', true); return; }
+    if (!_ni || !_ni.model) { showToast('Pick an item to copy the settings from', true); return; }
+    const pt = $('#ni-pt').value.trim().toUpperCase(), t = $('#ni-t').value.trim() || pt;
+    const price = parseFloat($('#ni-p').value), cost = parseFloat($('#ni-c').value), sn = parseFloat($('#ni-sn').value), cq = parseFloat($('#ni-cq').value);
+    if (!pt) { showToast('Type the name', true); return; }
+    if (!(price > 0)) { showToast('Type the price', true); return; }
+    const ch = { op: 'new_item', code: r.code, model: _ni.model, pos_title: pt, title: t, price };
+    if (cost > 0) ch.cost = cost;
+    if (cq > 0) ch.case_qty = cq;
+    if (sn > 0) { ch.size_num = sn; ch.size_unit = $('#ni-su').value; }
+    const btn = $('#ni-go'); btn.disabled = true; btn.textContent = 'Queuing…';
+    try {
+      await queuePosChange(ch);
+      $('#ed-results').innerHTML = `<div class="empty-state">✓ <b>${escapeHtml(pt)}</b> queued.<br>The PC creates it at its next cycle (about a minute).<br>It shows in the app after the next hourly update.</div>`;
+      _ni = null;
+    } catch (e) { showToast(e.message || 'Failed', true); btn.disabled = false; btn.textContent = 'CREATE IN POS'; }
   }
 
   async function startEdScanner() {
@@ -8041,6 +8152,7 @@
           stopEdScanner();
           const p = lookup(code);
           if (p) showPosDirectEditor(p.code);
+          else if (!isStaff()) niOpen(code);
           else showToast('Product not found', true);
         }
       });
@@ -9750,7 +9862,8 @@
       else if (_pinRole === 'owner' && !change.by) change.by = 'owner';
       change.queued_at = new Date().toISOString();
       change.id = 'c' + Date.now();
-      queue.items.push(change);
+      // new items need the newer PC applier: 'v2' is left alone by older copies
+      if (change.op === 'new_item') (queue.v2 = queue.v2 || []).push(change); else queue.items.push(change);
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(queue, null, 1))));
       try {
         await ghPutFile('pos/queue.json', b64, `pos edit ${change.code}`, sha);
@@ -17643,8 +17756,9 @@
     $('#ed-scan-btn').addEventListener('click', startEdScanner);
     $('#ed-photo-btn').addEventListener('click', () => pickBarcodePhoto((code) => {
       const p = lookup(code);
-      if (p) showPosDirectEditor(p.code); else showToast('Product not found: ' + code, true);
+      if (p) showPosDirectEditor(p.code); else if (!isStaff()) niOpen(code); else showToast('Product not found: ' + code, true);
     }));
+    $('#ed-new-btn').addEventListener('click', () => { if (isStaff()) { showToast('Owner PIN only', true); return; } niOpen(($('#ed-search').value || '').replace(/\D/g, '')); });
     $('#ed-scan-stop').addEventListener('click', stopEdScanner);
     $('#ed-search').addEventListener('input', (e) => edSearch(e.target.value));
     document.querySelectorAll('.ed-tab').forEach(b =>
