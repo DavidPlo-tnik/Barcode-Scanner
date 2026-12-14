@@ -1595,6 +1595,10 @@
     "size": false,
     "photo": false,
     "price": false
+   },
+   "whole": {
+    "perKg": 49.99,
+    "g": 1500
    }
   },
   "0023881600000": {

@@ -2623,7 +2623,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v330</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v331</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3248,7 +3248,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v330</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v331</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12277,7 +12277,7 @@
   // site item -> the POS code the cashier actually rings
   function orPosKey(code) {
     let c = String(code || '').trim();
-    c = c.replace(/-[\d.]+KG$/i, '');                            // sold by weight on the site: "<code>-0.5KG" -> <code>
+    c = c.replace(/-W?[\d.]+KG$/i, '');                            // sold by weight on the site: "<code>-0.5KG" -> <code>
     // items listed under one code (combo sides/meats/salads, pastries, candies): "candy-<home>-<id>[-0.5KG]"
     const m = c.match(/^candy-(\d+)-([a-z0-9]+)$/i);
     if (m) {
@@ -12297,7 +12297,7 @@
   // ❄️ frozen items in an order (website aisle Surgelés, main or "also"), for packing
   function orFrozen(it) {
     if (!_aisleCfg || !_ecomCatalog) return false;
-    let c = String(it.code || '').trim().replace(/-[\d.]+KG$/i, '');
+    let c = String(it.code || '').trim().replace(/-W?[\d.]+KG$/i, '');
     const m = c.match(/^candy-(\d+)-([a-z0-9]+)$/i);
     try {
       if (m) {
@@ -12353,7 +12353,7 @@
     const K = orPosKey, byK = {};
     o.items.forEach(it => {
       const k = K(it.code); if (!k || k === 'combo' || k.startsWith('combo:')) return;
-      const m = String(it.code || '').match(/-([\d.]+)KG$/i);
+      const m = String(it.code || '').match(/-W?([\d.]+)KG$/i);
       const g = byK[k] || (byK[k] = { name: it.t, unit: 0, perKg: 0 });
       if (m && +m[1] > 0) g.perKg = Math.max(g.perKg, +it.p / +m[1]); else g.unit = Math.max(g.unit, +it.p);
     });
@@ -14087,14 +14087,14 @@
   // Tap an item's picture while picking: big photo(s), the barcode to check against the package,
   // tick it as picked, or mark it out of stock on the website.
   function orBarcodeDigits(code) {
-    let n = String(code || '').trim().replace(/-[\d.]+KG$/i, '').replace(/^0+/, '');
+    let n = String(code || '').trim().replace(/-W?[\d.]+KG$/i, '').replace(/^0+/, '');
     if (/^\d{6,10}$/.test(n)) n = n.padStart(11, '0');           // short POS code -> UPC-A (11 digits + check)
     return n;
   }
   function orZoom(o, i) {
     const it = o.items[i]; if (!it) return;
     const cat = (_ecomCatalog && _ecomCatalog.items) || {};
-    const key = String(it.code || '').trim().replace(/-[\d.]+KG$/i, '');
+    const key = String(it.code || '').trim().replace(/-W?[\d.]+KG$/i, '');
     const ce = cat[key];
     const photos = ce && ce.photos && ce.photos.length ? ce.photos.map(photoSrc) : (it.img ? [it.img] : []);
     let z = $('#or-zoom'); if (z) z.remove();
@@ -14266,7 +14266,7 @@
           <span class="or-zm" data-zoom="${i}">${img(it) ? `<img src="${escapeHtml(img(it))}" alt="" loading="lazy">` : '<span class="or-noimg"></span>'}</span>
           <span class="or-it"><b>${it.q} ×</b> ${orFrozen(it) ? '<span class="or-frz">❄️</span> ' : ''}${escapeHtml(it.t)}${it.v ? ` <em>${escapeHtml(it.v)}</em>` : ''}
             ${it.attrs && it.attrs.length ? `<small>${it.attrs.map(a => escapeHtml(a[0] + ': ' + a[1])).join(' · ')}</small>` : ''}
-            <small>${(() => { const e = cat[String(it.code || '').trim().replace(/-[\d.]+KG$/i, '')]; return e && e.oos ? '<span class="or-oos-tag">⛔ OUT OF STOCK</span> · ' : ''; })()}${escapeHtml(it.code || '')} · ${orMoney(it.p * it.q)}${(() => { const mt = orMatch(o); if (!mt) return ''; return mt.ok[i] ? ' · <span class="or-y">✓ rung</span>' : ' · <span class="or-n">⚠ not rung</span>'; })()}</small></span>
+            <small>${(() => { const e = cat[String(it.code || '').trim().replace(/-W?[\d.]+KG$/i, '')]; return e && e.oos ? '<span class="or-oos-tag">⛔ OUT OF STOCK</span> · ' : ''; })()}${escapeHtml(it.code || '')} · ${orMoney(it.p * it.q)}${(() => { const mt = orMatch(o); if (!mt) return ''; return mt.ok[i] ? ' · <span class="or-y">✓ rung</span>' : ' · <span class="or-n">⚠ not rung</span>'; })()}</small></span>
         </button>`).join('')}</div>
       ${!['delivered', 'cancelled'].includes(o.status) ? `<button class="or-link or-cancel" data-a="cancelled">Cancel this order</button>` : ''}
     </div>`;
@@ -18063,11 +18063,11 @@ analytics.subscribe('checkout_completed', (ev) => mdCheckout('done', ev));
     });
   }
   function wtCode(sku) {
-    const code = String(sku || '').replace(/-[\d.]+KG$/i, '');
+    const code = String(sku || '').replace(/-W?[\d.]+KG$/i, '');
     try { return code && DATA.products[resolveCode(code)] ? resolveCode(code) : ''; } catch (e) { return ''; }
   }
   function wtThumb(sku) {
-    const code = String(sku || '').replace(/-[\d.]+KG$/i, '');
+    const code = String(sku || '').replace(/-W?[\d.]+KG$/i, '');
     try { return code && DATA.products[resolveCode(code)] ? productThumbHtml(resolveCode(code), 40) : ''; } catch (e) { return ''; }
   }
   // the owner's screens are in English: use the site's English name for an item, whatever language the visitor browsed in
@@ -18252,7 +18252,7 @@ analytics.subscribe('checkout_completed', (ev) => mdCheckout('done', ev));
         ${list.map(row).join('') || '<div class="wt-empty">No searches yet.</div>'}`;
     } else if (_activeReport === 'site-prod') {
       const P = {};
-      const get = (t, sku) => { const base = String(sku || '').replace(/-[\d.]+KG$/i, ''), key = base || (t || '').trim(); if (!key) return null;
+      const get = (t, sku) => { const base = String(sku || '').replace(/-W?[\d.]+KG$/i, ''), key = base || (t || '').trim(); if (!key) return null;
         const p = P[key] || (P[key] = { t: wtName((t || '').trim(), sku) || key, s: sku || '', v: new Set(), a: new Set(), b: 0 }); return p; };
       S.forEach(s => {
         s.ev.forEach(x => {
