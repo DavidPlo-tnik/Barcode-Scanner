@@ -125,10 +125,9 @@
   .sup-st { font-style: normal; font-family: var(--font-display); font-size: 9px; letter-spacing: .06em; padding: 3px 6px; border-radius: 5px; background: var(--surface); color: var(--text-dim); white-space: nowrap; }
   .sup-st.sent { background: #0a84ff; color: #fff; } .sup-st.received { background: #30d158; color: #000; }
   .sup-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .sup-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; position: sticky; top: 112px; z-index: 3; }
-  .sup-pin { position: sticky; top: 112px; z-index: 4; background: var(--bg); padding-top: 2px; margin: 0 -2px; padding-left: 2px; padding-right: 2px; }
-  .sup-pin .sup-total { position: static; }
-  .sup-pin .or-chips { margin-bottom: 8px; }
+  .sup-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .sup-pin { position: sticky; top: 112px; z-index: 4; background: var(--bg); padding: 6px 2px 2px; margin: 0 -2px 8px; }
+  .sup-pin .sup-search { margin-bottom: 4px; }
   .sup-total b { font-size: 22px; display: block; } .sup-total span { font-size: 11.5px; color: var(--text-dim); }
   .sup-cover { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-dim); margin-bottom: 10px; }
   .sup-cover select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px; }
@@ -2632,7 +2631,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v333</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v334</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3258,7 +3257,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v333</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v334</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -13443,16 +13442,14 @@
     let shown = 0;
     el.innerHTML = `
       <div class="sup-top"><button class="or-refresh" data-sa="home">‹</button><div class="or-h">${escapeHtml(c.name)} · ORDER</div><span class="or-upd" id="sup-saved">${Object.keys(_sup.dirty).length ? 'not synced yet' : ''}</span></div>
+      <div class="sup-total"><div><b>${c.noPrices ? t.boxes + ' boxes' : supMoney(t.total)}</b><span>${c.unit === 'kg' ? Math.round(t.boxes * 100) / 100 + ' kg' : t.boxes + ' boxes' + (t.free ? ' + ' + t.free + ' free' : '')} · ${t.n} products</span></div>
+        <button class="btn primary" data-sa="send" ${t.n ? '' : 'disabled'}>SEND ›</button></div>
       <div class="sup-cover">Order enough for <select id="sup-cover">${[1, 2, 3, 4, 6, 8].map(w => `<option value="${w}"${w === cover ? ' selected' : ''}>${w} week${w > 1 ? 's' : ''}</option>`).join('')}</select>
         ${nSug ? `<button class="btn small" data-sa="fillsugg">FILL ${nSug} SUGGESTIONS</button>` : ''}
         <button class="btn small" data-sa="addprod">＋ ADD A PRODUCT</button></div>
-      <div class="sup-pin" id="sup-pin">
-      <div class="sup-total"><div><b>${c.noPrices ? t.boxes + ' boxes' : supMoney(t.total)}</b><span>${c.unit === 'kg' ? Math.round(t.boxes * 100) / 100 + ' kg' : t.boxes + ' boxes' + (t.free ? ' + ' + t.free + ' free' : '')} · ${t.n} products</span></div>
-        <button class="btn primary" data-sa="send" ${t.n ? '' : 'disabled'}>SEND ›</button></div>
-      <input id="sup-q" class="sup-search" placeholder="Search their list or our products…" value="${escapeHtml(_sup.q)}" autocomplete="off">
       <div class="or-chips">${[['all', 'FULL LIST'], ['sugg', 'SUGGESTED ' + nSug], ['in', 'IN ORDER ' + t.n]].map(([f, l]) =>
         `<button class="${_sup.filter === f && !q ? 'on' : ''}" data-sf="${f}">${l}</button>`).join('')}</div>
-      </div>
+      <div class="sup-pin" id="sup-pin"><input id="sup-q" class="sup-search" placeholder="Search their list or our products…" value="${escapeHtml(_sup.q)}" autocomplete="off"></div>
       ${_sup.filter === 'all' && !q ? '<div class="or-c3"><span class="sup-ok">Green outline</span> = we carry it (matched to our POS).</div>' : ''}
       ${Object.entries(sections).map(([s, its]) => { if (shown >= LIM) return ''; const part = its.slice(0, LIM - shown); shown += part.length; return `<div class="sup-sec">${escapeHtml(s)}</div>` + part.map(it => supLineHtml(c, it, d, cover)).join(''); }).join('') || '<div class="empty-state">NOTHING HERE</div>'}
       ${list.length > LIM ? `<div class="or-c3">Showing ${LIM} of ${list.length}: search to find the rest.</div>` : ''}`;
