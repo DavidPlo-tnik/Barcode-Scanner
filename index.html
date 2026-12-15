@@ -2630,7 +2630,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v337</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v338</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3269,7 +3269,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v337</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v338</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12346,7 +12346,18 @@
     const tab = document.querySelector('.tab[data-tab="orders"]'); if (!tab) return;
     const fresh = _or.data ? _or.data.orders.map(orApplyPending).filter(o => o.status === 'new') : [];
     const n = fresh.length;
-    tab.innerHTML = '🛒 ORDERS' + (n ? ` <span class="or-dot">${n}</span>` : '');
+    const nc = _or.data ? orToClose().length : 0;
+    tab.innerHTML = '🛒 ORDERS' + (n ? ` <span class="or-dot">${n}</span>` : '') + (nc ? ` <span class="or-dot" style="background:#ffcf6b;color:#000" title="paid sales still on hold">🧾${nc}</span>` : '');
+    // once per hold: a reminder on whatever screen is open
+    if (nc) {
+      let told = {}; try { told = JSON.parse(localStorage.getItem('orCloseTold') || '{}'); } catch (e) {}
+      const fresh = orToClose().filter(h => !told[h.file || h.ref]);
+      if (fresh.length) {
+        showToast(`🧾 ${fresh.map(h => 'Order ' + h.order).join(', ')} paid — close the held sale as CHEQUE`);
+        fresh.forEach(h => told[h.file || h.ref] = Date.now());
+        try { localStorage.setItem('orCloseTold', JSON.stringify(told)); } catch (e) {}
+      }
+    }
     // a NEW order since the last check: banner on every screen, no PIN needed to see it
     // (opening the order still asks for the PIN)
     let seen = null; try { seen = JSON.parse(localStorage.getItem('orSeenNew') || 'null'); } catch (e) {}
@@ -14177,6 +14188,19 @@
     if (o.payment) return `<div class="or-hint" style="color:#7ee2a8">✓ Paid by Interac${o.payment.auto ? ' — marked automatically' : ''}: ${orPayLine(o.payment)}${o.payment.why ? '<br><span style="opacity:.75">' + escapeHtml(o.payment.why) + '</span>' : ''}</div>`;
     return '';
   }
+  // Paid online orders whose sale is STILL on hold at a register: it has to be recalled and tendered
+  // as CHEQUE so the deposit / slips match. The PC lists the sales on hold every minute; the reminder
+  // goes away by itself once the hold is gone from the register.
+  function orToClose() {
+    return ((_or.data && _or.data.suspended) || []).filter(h => h.order && ['paid', 'out_for_delivery', 'delivered'].includes(h.order_status));
+  }
+  function orCloseHtml() {
+    const l = orToClose(); if (!l.length) return '';
+    return `<div class="or-warn" style="border-color:#ffcf6b">🧾 <b>Paid — close ${l.length === 1 ? 'this held sale' : 'these held sales'} as CHEQUE</b>
+      <span style="opacity:.8">(recall it at the register, tender CHÈQUE, so the e-Transfer lands in your deposit)</span>
+      ${l.map(h => `<div style="margin-top:8px">• <b>Order ${escapeHtml(h.order)}</b> · register ${escapeHtml(String(h.register || '?'))} · held ${escapeHtml(h.date ? h.date.slice(5) + ' ' : '')}${escapeHtml(h.time || '')} · #${escapeHtml(String(h.ref || ''))}
+        <br>&nbsp;&nbsp;cheque for <b>${orMoney(h.total)}</b>${h.paid_sum && Math.abs(h.paid_sum - h.total) > 0.01 ? ` <span style="color:#ffcf6b">(received ${orMoney(h.paid_sum)})</span>` : ''}</div>`).join('')}</div>`;
+  }
   function orUnmatchedHtml() {
     const ign = orLS('orPayIgn') || {};
     const list = (_or.data.pay_unmatched || []).filter(p => !ign['u|' + (p.ref || p.at)]);
@@ -14241,7 +14265,7 @@
         <button data-v="done" class="${_or.view === 'done' ? 'on' : ''}">DELIVERED · ${groups.done.length}</button>
         <button data-v="cancelled" class="${_or.view === 'cancelled' ? 'on' : ''}">CANCELLED · ${groups.cancelled.length}</button>
       </div>
-      ${_or.view === 'open' ? orUnmatchedHtml() : ''}
+      ${_or.view === 'open' ? orCloseHtml() + orUnmatchedHtml() : ''}
       ${_or.data.pc_error ? `<div class="or-warn"><b>The PC cannot read the website orders:</b><br>${escapeHtml(_or.data.pc_error)}</div>` : ''}
       ${!_or.data.pos_auto && groups.open.some(o => o.status === 'on_hold') ? `<div class="or-warn">The PC cannot read held sales from the register journals right now — check that online_orders.py is running.</div>` : ''}
       <div class="or-list">${list.map(orCardHtml).join('') || `<div class="empty-state">${_or.view === 'open' ? 'No orders to prepare.' : 'Nothing here.'}</div>`}</div>`;
@@ -19070,6 +19094,7 @@ analytics.subscribe('checkout_completed', (ev) => mdCheckout('done', ev));
     const month = await fetchTxnMonth(_txnState.ym);
     if (_activeReport !== 'txn') return;
     body.innerHTML = '';
+    body.appendChild(txnSuspendedBlock());
 
     const s = _txnState;
     let rows = month.txns;
@@ -19169,6 +19194,33 @@ analytics.subscribe('checkout_completed', (ev) => mdCheckout('done', ev));
       more.addEventListener('click', () => { s.limit += 200; renderReport(); });
       body.appendChild(more);
     }
+  }
+
+  // Sales on hold at the registers RIGHT NOW (read by the PC every minute, sent with the online orders)
+  function txnSuspendedBlock() {
+    const box = document.createElement('div'); box.className = 'txn-susp';
+    if (!_or.data) {
+      if (orPass()) orFetch(true).then(() => { if (_activeReport === 'txn') renderReport(); });
+      box.innerHTML = `<div class="rpt-empty" style="padding:10px">${orPass() ? 'Loading sales on hold…' : 'Sales on hold: open 🛒 ORDERS once to unlock them.'}</div>`;
+      return box;
+    }
+    const l = _or.data.suspended;
+    if (!l) { box.innerHTML = '<div class="rpt-empty" style="padding:10px">Sales on hold: update online_orders.py on the PC to see them here.</div>'; return box; }
+    const s = _txnState;
+    box.innerHTML = `<div style="font-family:var(--font-display);font-size:11px;letter-spacing:.1em;margin:4px 0 6px;color:#ffcf6b">ON HOLD NOW · ${l.length}</div>` +
+      (l.length ? l.map(h => {
+        const key = 'S' + (h.file || h.ref), ex = s.expanded === key;
+        const st = h.order ? (['paid', 'out_for_delivery', 'delivered'].includes(h.order_status) ? `<span style="color:#ffcf6b">order ${escapeHtml(h.order)} PAID → close as CHEQUE</span>` : `order ${escapeHtml(h.order)} · ${escapeHtml(String(h.order_status || '').replace(/_/g, ' '))}`) : 'not linked to an order';
+        return `<div class="txn-row" data-skey="${escapeHtml(key)}" style="border-left:3px solid #ffcf6b">
+          <div class="tr-main"><div class="tr-time">${escapeHtml((h.date || '').slice(5))} · ${escapeHtml(h.time || '')}</div>
+            <div class="tr-meta">C${escapeHtml(String(+h.register || h.register || '?'))} · <span class="txn-cashier-tag">${escapeHtml(h.cashier || '?')}</span> · ${(h.items || []).length} art. · ${st}</div></div>
+          <div style="text-align:right;"><div class="tr-amt">${fmtMoney(h.total || 0)}</div><div class="tr-n">#${escapeHtml(String(h.ref || ''))}</div></div></div>` +
+          (ex ? `<div class="txn-basket">${(h.items || []).map(i => `<div class="tb-line"><span class="tb-name">${escapeHtml(i.name || i.code)}</span><span class="tb-qty">${i.kg ? fmtQty(i.kg) + ' kg · ' : (i.q !== 1 ? fmtQty(i.q) + ' × ' : '')}${fmtMoney(i.amt)}</span></div>`).join('')}
+            <div class="tb-line" style="opacity:.75"><span class="tb-name">taxes ${fmtMoney(h.tax || 0)}${h.deposit ? ' · deposit ' + fmtMoney(h.deposit) : ''}</span><span class="tb-qty"></span></div></div>` : '');
+      }).join('') : '<div class="rpt-empty" style="padding:8px">Nothing on hold.</div>') +
+      '<div style="height:12px"></div>';
+    box.querySelectorAll('[data-skey]').forEach(r => r.addEventListener('click', () => { s.expanded = s.expanded === r.dataset.skey ? null : r.dataset.skey; renderReport(); }));
+    return box;
   }
 
   function fmtYm(ym) {
