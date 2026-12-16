@@ -2630,7 +2630,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v339</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v340</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -2652,8 +2652,8 @@
   <button class="tab" data-tab="ecom">◉ ECOM</button>
   <button class="tab" data-tab="editor">⚡ EDIT</button>
   <button class="tab" data-tab="promo">% PROMO</button>
-  <button class="tab" data-tab="orders">🛒 ORDERS</button>
   <button class="tab" data-tab="suppliers">📦 SUPPLIERS</button>
+  <button class="tab" data-tab="orders">🛒 ORDERS</button>
 </nav>
 
 <section id="scanner-view" class="active">
@@ -2695,7 +2695,6 @@
 </section>
 
 <section id="lists-view">
-  <div class="or-mode lc-mode"><button class="on" type="button">≡ LISTS</button><button type="button" data-go="count"># COUNT</button></div>
   <div class="lists-header">
     <input type="text" id="new-list-name" placeholder="New list name…" autocomplete="off" />
     <button class="btn primary" id="new-list-btn">CREATE</button>
@@ -2703,6 +2702,23 @@
   <div id="lists-container">
     <div class="empty-state">NO LISTS YET — CREATE ONE ABOVE</div>
   </div>
+  <!-- COUNTS live under the lists: start one, or continue the one in progress -->
+  <div class="section-title" style="margin-top:22px;"><span># COUNTS</span><span class="hint"></span></div>
+  <button class="btn primary" id="count-continue" type="button" style="display:none;width:100%;padding:14px;margin-bottom:10px;"></button>
+  <div id="count-start">
+    <div class="lists-header" id="count-new-row">
+      <input type="text" id="new-count-name" placeholder="Count session name (e.g. Charcuterie)" autocomplete="off" />
+      <button class="btn primary" id="new-count-btn">START</button>
+    </div>
+    <div class="section-title">
+      <span>PREVIOUS COUNTS</span>
+      <span class="hint" id="count-sessions-hint"></span>
+    </div>
+    <div id="count-sessions-list">
+      <div class="empty-state">NO PREVIOUS COUNTS</div>
+    </div>
+  </div>
+
 </section>
 
 <section id="ecom-view">
@@ -2804,22 +2820,6 @@
 </div>
 
 <section id="count-view">
-  <div class="or-mode lc-mode"><button type="button" data-go="lists">≡ LISTS</button><button class="on" type="button"># COUNT</button></div>
-  <!-- When no active session: show "start" UI -->
-  <div id="count-start" style="display: none;">
-    <div class="lists-header">
-      <input type="text" id="new-count-name" placeholder="Count session name (e.g. Charcuterie)" autocomplete="off" />
-      <button class="btn primary" id="new-count-btn">START</button>
-    </div>
-    <div class="section-title">
-      <span>PREVIOUS COUNTS</span>
-      <span class="hint" id="count-sessions-hint"></span>
-    </div>
-    <div id="count-sessions-list">
-      <div class="empty-state">NO PREVIOUS COUNTS</div>
-    </div>
-  </div>
-
   <!-- Active session: scanner + entry pad -->
   <div id="count-active" style="display: none;">
     <div class="count-header">
@@ -2933,7 +2933,6 @@
       <button class="photo-scan-btn" id="ed-photo-btn" type="button" style="margin-top:-2px;">🖼 Barcode from a photo</button>
       <input type="text" id="ed-search" class="ed-search" placeholder="or search by name / barcode" autocomplete="off" />
       <button class="photo-scan-btn" id="ed-new-btn" type="button" style="margin-top:0;">＋ New item (not in the POS yet)</button>
-      <button class="btn" id="ed-lock-now" type="button" style="width:100%;margin-top:6px;opacity:.75;">🔒 Lock the app (ask for the PIN again)</button>
       <div id="ed-scanner-wrap" style="display:none;">
         <div class="ed-scan-view">
           <video id="ed-video" playsinline muted></video>
@@ -3272,7 +3271,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v339</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v340</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -4736,8 +4735,8 @@
   let _posUnlocked = false;
   // 'owner' (full PIN) or 'staff' (PIN 1920: listings/photos/stock/names, nothing price-related)
   let _pinRole = null;
-  // The PIN is remembered on this phone: owner 3 days, staff 12 hours (one shift). 🔒 Lock in EDIT forgets it.
-  const PIN_KEEP = { owner: 3 * 864e5, staff: 12 * 36e5 };
+  // The PIN is remembered on this phone: owner 30 days, staff 12 hours (one shift).
+  const PIN_KEEP = { owner: 30 * 864e5, staff: 12 * 36e5 };
   function pinRemember(role) { try { localStorage.setItem('pinOk', JSON.stringify({ role, until: Date.now() + PIN_KEEP[role] })); } catch (e) {} }
   function pinForget() {
     try { localStorage.removeItem('pinOk'); } catch (e) {}
@@ -12124,7 +12123,7 @@
     if (name !== 'count' && countCodeReader) stopCountScanner();
     if (name !== 'editor' && _edCodeReader) stopEdScanner();
     if (name === 'search') setTimeout(() => $('#search-input').focus(), 50);
-    if (name === 'lists') renderLists();
+    if (name === 'lists') { renderLists(); renderCountSection(); }
     if (name === 'ecom') {
       setTimeout(() => { try { if (!_sc.list || Date.now() - _sc.list.at > 30 * 60000) scCompute().catch(() => {}); } catch (e) {} }, 1500);   // 📋 CHECK badge
       setTimeout(() => { try { scFlush(); } catch (e) {} }, 4000);   // stock-check answers not saved last time
@@ -12132,7 +12131,7 @@
       if (!_posUnlocked) { ecomUnlock(); }
       else renderEcom();
     }
-    if (name === 'count') openCountView();
+    if (name === 'count') { const a = localStorage.getItem(ACTIVE_COUNT_KEY); if (a && getCountSession(a)) countViewInner(); else { switchTab('lists'); return; } }
     if (name === 'editor') openEditorView();
     if (name === 'promo') { if (!_posUnlocked) { openPromoView(); pmUnlock(); } else openPromoView(); }
     if (name === 'orders' || name === 'suppliers') {
@@ -16095,12 +16094,26 @@
     setQty(code, current + delta);
   }
 
+  // A count in progress opens on its own screen; otherwise counts are started from the LISTS tab.
   function openCountView() {
+    const activeId = localStorage.getItem(ACTIVE_COUNT_KEY);
+    if (activeId && getCountSession(activeId)) { if (!$('#count-view').classList.contains('active')) { switchTab('count'); return; } }
+    else { if ($('#count-view').classList.contains('active')) { switchTab('lists'); return; } renderCountSection(); return; }
+    countViewInner();
+  }
+  function renderCountSection() {
+    const activeId = localStorage.getItem(ACTIVE_COUNT_KEY), act = activeId && getCountSession(activeId);
+    const cont = $('#count-continue'); if (!cont) return;
+    cont.style.display = act ? 'block' : 'none';
+    if (act) cont.textContent = `▶ CONTINUE COUNT: ${act.name}`;
+    $('#count-new-row').style.display = act ? 'none' : 'flex';
+    renderCountSessionsList();
+  }
+  function countViewInner() {
     // Decide: start UI or active session UI
     const activeId = localStorage.getItem(ACTIVE_COUNT_KEY);
     if (activeId && getCountSession(activeId)) {
       currentCountId = activeId;
-      $('#count-start').style.display = 'none';
       $('#count-active').style.display = 'block';
       renderActiveCount();
       // Auto-start camera after a beat
@@ -16108,8 +16121,6 @@
     } else {
       currentCountId = null;
       $('#count-active').style.display = 'none';
-      $('#count-start').style.display = 'block';
-      renderCountSessionsList();
     }
   }
 
@@ -17865,14 +17876,13 @@
     $('#pm-unlock-btn').addEventListener('click', pmUnlock);
     $('#or-unlock-btn').addEventListener('click', orUnlock);
     document.querySelectorAll('#or-mode [data-om]').forEach(b => b.addEventListener('click', () => orSetMode(b.dataset.om)));
-    document.querySelectorAll('.lc-mode [data-go]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.go)));
+    $('#count-continue').addEventListener('click', () => switchTab('count'));
     $('#ed-scan-btn').addEventListener('click', startEdScanner);
     $('#ed-photo-btn').addEventListener('click', () => pickBarcodePhoto((code) => {
       const p = lookup(code);
       if (_niPick) { if (p) niUseModel(p.code); else showToast('Not in the POS: pick an item that exists', true); }
       else if (p) showPosDirectEditor(p.code); else niStart(code);
     }));
-    $('#ed-lock-now').addEventListener('click', () => { pinForget(); showToast('🔒 Locked: the PIN will be asked again'); openEditorView(); });
     $('#ed-new-btn').addEventListener('click', () => { if (isStaff()) { showToast('Owner PIN only', true); return; } const v = ($('#ed-search').value || '').replace(/\D/g, ''); if (v) niStart(v); else showToast('Scan the new item, or type its barcode in the search box first', true); });
     $('#ed-scan-stop').addEventListener('click', stopEdScanner);
     $('#ed-search').addEventListener('input', (e) => edSearch(e.target.value));
