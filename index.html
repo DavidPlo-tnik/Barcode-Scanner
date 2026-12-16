@@ -2630,7 +2630,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v341</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v342</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3271,7 +3271,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v341</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v342</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -13493,7 +13493,7 @@
   }
   // the pinned search sits right under the header + tab bar, whatever their height on this phone
   function pinTop() {
-    const t = document.querySelector('nav.tabs'); const b = t ? Math.round(t.getBoundingClientRect().bottom) : 150;
+    const t = document.querySelector('nav.tabs'); const b = t ? Math.round((parseFloat(getComputedStyle(t).top) || 0) + t.offsetHeight) : 150;   // where the sticky tab bar ends once scrolled
     document.documentElement.style.setProperty('--pin-top', b + 'px'); return b;
   }
   window.addEventListener('resize', () => { try { pinTop(); } catch (e) {} });
