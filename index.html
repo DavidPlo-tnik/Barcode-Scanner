@@ -2630,7 +2630,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v338</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v339</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -2650,10 +2650,10 @@
   <button class="tab" data-tab="search">⌕ SEARCH</button>
   <button class="tab" data-tab="lists">≡ LISTS</button>
   <button class="tab" data-tab="ecom">◉ ECOM</button>
-  <button class="tab" data-tab="count"># COUNT</button>
   <button class="tab" data-tab="editor">⚡ EDIT</button>
   <button class="tab" data-tab="promo">% PROMO</button>
   <button class="tab" data-tab="orders">🛒 ORDERS</button>
+  <button class="tab" data-tab="suppliers">📦 SUPPLIERS</button>
 </nav>
 
 <section id="scanner-view" class="active">
@@ -2695,6 +2695,7 @@
 </section>
 
 <section id="lists-view">
+  <div class="or-mode lc-mode"><button class="on" type="button">≡ LISTS</button><button type="button" data-go="count"># COUNT</button></div>
   <div class="lists-header">
     <input type="text" id="new-list-name" placeholder="New list name…" autocomplete="off" />
     <button class="btn primary" id="new-list-btn">CREATE</button>
@@ -2803,6 +2804,7 @@
 </div>
 
 <section id="count-view">
+  <div class="or-mode lc-mode"><button type="button" data-go="lists">≡ LISTS</button><button class="on" type="button"># COUNT</button></div>
   <!-- When no active session: show "start" UI -->
   <div id="count-start" style="display: none;">
     <div class="lists-header">
@@ -2900,12 +2902,12 @@
   <div class="ed-lock" id="or-lock">
     <div class="ed-lock-inner">
       <div class="ed-lock-icon">🔒</div>
-      <div class="ed-lock-title">Online orders</div>
-      <div class="ed-lock-sub">Enter your PIN to see the website orders.</div>
+      <div class="ed-lock-title" id="or-lock-title">Online orders</div>
+      <div class="ed-lock-sub" id="or-lock-sub">Enter your PIN to see the website orders.</div>
       <button class="btn primary" id="or-unlock-btn">Unlock</button>
     </div>
   </div>
-  <div class="or-mode" id="or-mode" style="display:none;"><button data-om="web">🛒 WEBSITE ORDERS</button><button data-om="sup">📦 SUPPLIERS</button></div>
+  <div class="or-mode" id="or-mode" style="display:none !important;"><button data-om="web">🛒 WEBSITE ORDERS</button><button data-om="sup">📦 SUPPLIERS</button></div>
   <div id="or-panel" style="display:none;"></div>
   <div id="sup-panel" style="display:none;"></div>
 </section>
@@ -2931,6 +2933,7 @@
       <button class="photo-scan-btn" id="ed-photo-btn" type="button" style="margin-top:-2px;">🖼 Barcode from a photo</button>
       <input type="text" id="ed-search" class="ed-search" placeholder="or search by name / barcode" autocomplete="off" />
       <button class="photo-scan-btn" id="ed-new-btn" type="button" style="margin-top:0;">＋ New item (not in the POS yet)</button>
+      <button class="btn" id="ed-lock-now" type="button" style="width:100%;margin-top:6px;opacity:.75;">🔒 Lock the app (ask for the PIN again)</button>
       <div id="ed-scanner-wrap" style="display:none;">
         <div class="ed-scan-view">
           <video id="ed-video" playsinline muted></video>
@@ -3269,7 +3272,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v338</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v339</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -3918,7 +3921,7 @@
         applyOverridesToProducts();
         showToast('Updated ✓');
         const active = document.querySelector('.tab.active');
-        if (active && !['editor', 'promo', 'count', 'lists', 'orders'].includes(active.dataset.tab)) switchTab(active.dataset.tab);   // don't reset screens you are working in
+        if (active && !['editor', 'promo', 'count', 'lists', 'orders', 'suppliers'].includes(active.dataset.tab)) switchTab(active.dataset.tab);   // don't reset screens you are working in
       }
     } catch (e) {
       showToast('Refresh failed', true);
@@ -4733,6 +4736,23 @@
   let _posUnlocked = false;
   // 'owner' (full PIN) or 'staff' (PIN 1920: listings/photos/stock/names, nothing price-related)
   let _pinRole = null;
+  // The PIN is remembered on this phone: owner 3 days, staff 12 hours (one shift). 🔒 Lock in EDIT forgets it.
+  const PIN_KEEP = { owner: 3 * 864e5, staff: 12 * 36e5 };
+  function pinRemember(role) { try { localStorage.setItem('pinOk', JSON.stringify({ role, until: Date.now() + PIN_KEEP[role] })); } catch (e) {} }
+  function pinForget() {
+    try { localStorage.removeItem('pinOk'); } catch (e) {}
+    _posUnlocked = false; _pinRole = null; document.body.classList.remove('role-staff');
+  }
+  (function pinRestore() {
+    try {
+      const k = JSON.parse(localStorage.getItem('pinOk') || 'null');
+      if (k && PIN_KEEP[k.role] && k.until > Date.now() && k.until - Date.now() <= PIN_KEEP[k.role]) {
+        _posUnlocked = true; _pinRole = k.role;
+        const on = () => document.body.classList.toggle('role-staff', k.role === 'staff');
+        if (document.body) on(); else document.addEventListener('DOMContentLoaded', on);
+      } else if (k) localStorage.removeItem('pinOk');
+    } catch (e) {}
+  })();
   function isStaff() { return _pinRole === 'staff'; }
   // keys a staff edit may send to the POS -- everything else (price, promo, cost, tax, deposit, scale) is dropped
   const STAFF_KEYS = ['code', 'id', 'queued_at', 'by', 'title', 'pos_title', 'size_num', 'size_unit', 'subdept', 'supplier_id', 'qte_requise'];
@@ -8209,6 +8229,7 @@
       if (role) {
         _posUnlocked = true;
         _pinRole = role;
+        pinRemember(role);
         document.body.classList.toggle('role-staff', role === 'staff');
         $('#pos-pin-modal').classList.remove('open');
         // photo add/delete is PIN-gated, so refresh an open product panel now
@@ -12089,7 +12110,7 @@
 
   // ============== TABS ==============
   function switchTab(name) {
-    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name || (name === 'count' && t.dataset.tab === 'lists')));
     $('#scanner-view').classList.toggle('active', name === 'scanner');
     $('#search-view').classList.toggle('active', name === 'search');
     $('#lists-view').classList.toggle('active', name === 'lists');
@@ -12097,7 +12118,7 @@
     $('#count-view').classList.toggle('active', name === 'count');
     $('#editor-view').classList.toggle('active', name === 'editor');
     $('#promo-view').classList.toggle('active', name === 'promo');
-    $('#orders-view').classList.toggle('active', name === 'orders');
+    $('#orders-view').classList.toggle('active', name === 'orders' || name === 'suppliers');
     if (name !== 'promo') pmStopScan();
     if (name !== 'scanner' && codeReader) stopScanner();
     if (name !== 'count' && countCodeReader) stopCountScanner();
@@ -12114,7 +12135,14 @@
     if (name === 'count') openCountView();
     if (name === 'editor') openEditorView();
     if (name === 'promo') { if (!_posUnlocked) { openPromoView(); pmUnlock(); } else openPromoView(); }
-    if (name === 'orders') { openOrdersView(); if (!_posUnlocked) orUnlock(); }
+    if (name === 'orders' || name === 'suppliers') {
+      // website orders and supplier orders each have their own tab (same screen, two modes)
+      _sup.mode = name === 'suppliers' ? 'sup' : 'web';
+      try { localStorage.setItem('orMode', _sup.mode); } catch {}
+      $('#or-lock-title').textContent = name === 'suppliers' ? 'Supplier orders' : 'Online orders';
+      $('#or-lock-sub').textContent = name === 'suppliers' ? 'Enter your PIN to see the supplier orders.' : 'Enter your PIN to see the website orders.';
+      openOrdersView(); if (!_posUnlocked) orUnlock();
+    }
   }
 
   // ════════════════════════════════════════════════════════════════
@@ -14096,7 +14124,6 @@
     const ok = !!_posUnlocked;
     $('#or-lock').style.display = ok ? 'none' : 'flex';
     $('#or-panel').style.display = ok ? 'block' : 'none';
-    $('#or-mode').style.display = ok ? 'flex' : 'none';
     if (!ok) { $('#sup-panel').style.display = 'none'; return; }
     orSetMode(_sup.mode || (() => { try { return localStorage.getItem('orMode') || 'web'; } catch { return 'web'; } })());
     orRender();
@@ -17795,7 +17822,7 @@
         if (ok) {
           clearConfirmedPending(); applyOverridesToProducts(); await applyLiveSlice();
           // re-draw the current screen unless it is one where you work on a form
-          if (tab && !['editor', 'promo', 'count', 'lists', 'orders'].includes(tab.tab) && !appBusy()) switchTab(tab.tab);
+          if (tab && !['editor', 'promo', 'count', 'lists', 'orders', 'suppliers'].includes(tab.tab) && !appBusy()) switchTab(tab.tab);
           showToast('Prices updated ✓');
         }
       } catch { /* offline — next round */ } finally { _autoBusy = false; }
@@ -17814,7 +17841,7 @@
       if (got && DATA.updated_at !== before) {
         // re-render whichever view is showing so the new numbers appear
         const active = document.querySelector('.tab.active');
-        if (active && !['editor', 'promo', 'count', 'lists', 'orders'].includes(active.dataset.tab)) switchTab(active.dataset.tab);   // don't reset screens you are working in
+        if (active && !['editor', 'promo', 'count', 'lists', 'orders', 'suppliers'].includes(active.dataset.tab)) switchTab(active.dataset.tab);   // don't reset screens you are working in
         // reports overlay has its own header stamp + tables
         if (document.getElementById('reports-overlay').classList.contains('open')) {
           renderReport();
@@ -17838,12 +17865,14 @@
     $('#pm-unlock-btn').addEventListener('click', pmUnlock);
     $('#or-unlock-btn').addEventListener('click', orUnlock);
     document.querySelectorAll('#or-mode [data-om]').forEach(b => b.addEventListener('click', () => orSetMode(b.dataset.om)));
+    document.querySelectorAll('.lc-mode [data-go]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.go)));
     $('#ed-scan-btn').addEventListener('click', startEdScanner);
     $('#ed-photo-btn').addEventListener('click', () => pickBarcodePhoto((code) => {
       const p = lookup(code);
       if (_niPick) { if (p) niUseModel(p.code); else showToast('Not in the POS: pick an item that exists', true); }
       else if (p) showPosDirectEditor(p.code); else niStart(code);
     }));
+    $('#ed-lock-now').addEventListener('click', () => { pinForget(); showToast('🔒 Locked: the PIN will be asked again'); openEditorView(); });
     $('#ed-new-btn').addEventListener('click', () => { if (isStaff()) { showToast('Owner PIN only', true); return; } const v = ($('#ed-search').value || '').replace(/\D/g, ''); if (v) niStart(v); else showToast('Scan the new item, or type its barcode in the search box first', true); });
     $('#ed-scan-stop').addEventListener('click', stopEdScanner);
     $('#ed-search').addEventListener('input', (e) => edSearch(e.target.value));
