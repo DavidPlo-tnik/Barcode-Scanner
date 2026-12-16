@@ -6114,5 +6114,11 @@
    },
    "theme": "creme"
   }
+ },
+ "banner": {
+  "img": "images/flyer/holiday-table.jpg",
+  "title": "Tout pour votre table des fêtes",
+  "sub": "Everything for your holiday table  ·  Всё для праздничного стола",
+  "frac": 0.5
  }
 }

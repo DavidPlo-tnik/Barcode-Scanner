@@ -2630,7 +2630,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v342</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v343</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3271,7 +3271,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v342</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v343</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -5708,7 +5708,7 @@
   // saved for the week they were designed for. When "next week" becomes "this week" on Thursday,
   // THIS WEEK opens that copy unchanged, so the same flyer can be downloaded again. Designing the
   // following week (or later tweaks elsewhere) never changes a week that already has its copy.
-  const FL_DESIGN = ['items', 'groups', 'onePage', 'theme', 'qr'];
+  const FL_DESIGN = ['items', 'groups', 'onePage', 'theme', 'qr', 'banner'];
   const flClone = (v) => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
   function flyerEnterWeek(k) {
     const cfg = _fl.cfg;
@@ -5934,6 +5934,7 @@
       <div class="fl-themes"><label for="fl-theme">COLOURS</label><i id="fl-theme-sw" style="background:${flSwatch(flTheme())}"></i>
         <select id="fl-theme">${Object.entries(FL_THEMES).map(([k, t]) => `<option value="${k}" ${((_fl.cfg.theme || 'classique') === k) ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>
       ${_fl.fmt === 'tv' ? `<div class="fl-actions"><button class="alt ${_fl.cfg.qr !== false ? 'on' : ''}" id="fl-qr">${_fl.cfg.qr !== false ? '✓ ' : ''}QR CODES ON TV</button></div>` : ''}
+      ${_fl.cfg.banner && _fl.cfg.banner.img ? `<div class="fl-actions"><button class="alt ${!_fl.cfg.banner.hide ? 'on' : ''}" id="fl-banner">${!_fl.cfg.banner.hide ? '✓ ' : ''}🎄 HOLIDAY PHOTO BANNER (half of page 1)</button></div>` : ''}
       <div class="fl-actions"><button class="alt ${_fl.badge ? 'on' : ''}" id="fl-badge">${_fl.badge ? '✓ ' : ''}"DELIVERY AVAILABLE SOON" STRIP (this week only)</button></div>
       <div class="fl-actions"><button id="fl-dl">⬇ SAVE THIS SIZE</button><button class="alt" id="fl-dl-all">⬇ ALL SIZES</button></div>
       <div class="fl-dates"><div><label>FROM</label><input type="date" id="fl-from" value="${_fl.from}"></div><div><label>TO</label><input type="date" id="fl-to" value="${_fl.to}"></div></div>
@@ -5957,6 +5958,7 @@
     $('#fl-edit').addEventListener('click', flyerEditorOpen);
     $('#fl-theme').addEventListener('change', (e) => { _fl.cfg.theme = e.target.value; $('#fl-theme-sw').style.background = flSwatch(flTheme()); flyerSaveCfg(); _fl.page = 0; flyerDraw(); });
     if ($('#fl-qr')) $('#fl-qr').addEventListener('click', () => { _fl.cfg.qr = _fl.cfg.qr === false; flyerSaveCfg(); flyerRenderUI(); });
+    if ($('#fl-banner')) $('#fl-banner').addEventListener('click', () => { _fl.cfg.banner.hide = !_fl.cfg.banner.hide; flyerSaveCfg(); _fl.page = 0; flyerRenderUI(); });
     $('#fl-badge').addEventListener('click', () => { _fl.badge = _fl.badge ? null : 'delivery-soon'; flyerSaveCfg(); flyerRenderUI(); });
     $('#fl-one').addEventListener('change', (e) => { flyerSetPages(+e.target.value); flyerRenderUI(); });
     $('#fl-dl').addEventListener('click', () => { _fl.sel = null; flyerPaintOverlay(); flyerExport([_fl.fmt]); });
@@ -7067,6 +7069,36 @@
   }
 
   let _flOneRows = 0;
+  // Photo banner (no price) across the top of page 1, e.g. "Tout pour votre table des fêtes".
+  // cfg.banner = { img, title, sub, frac (share of the page, .5 = half), hide }. Not on TV fit-to-pages.
+  const flBannerOn = (fmtKey) => { const b = _fl.cfg && _fl.cfg.banner; return !!(b && b.img && !b.hide && !(fmtKey === 'tv' && flyerPagesWanted(fmtKey) > 0)); };
+  const flBannerFrac = () => Math.max(.2, Math.min(.7, +((_fl.cfg.banner || {}).frac) || .5));
+  async function flDrawBanner(ctx, x, y, w, h, T) {
+    const b = _fl.cfg.banner, R = Math.round(Math.min(w, h) * .05);
+    ctx.save(); ctx.shadowColor = `rgba(${(T.TH && T.TH.SH) || '70,5,2'},.35)`; ctx.shadowBlur = Math.round(h * .05); ctx.shadowOffsetY = Math.round(h * .015);
+    ctx.fillStyle = '#fff'; flRound(ctx, x, y, w, h, R); ctx.fill(); ctx.restore();
+    ctx.save(); flRound(ctx, x, y, w, h, R); ctx.clip();
+    const im = await flyerRawImg(b.img);
+    if (im) {   // cover-fit, a little above centre so the dishes stay in view
+      const k = Math.max(w / im.width, h / im.height), iw = im.width * k, ih = im.height * k;
+      ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) * .45, iw, ih);
+    }
+    // dark band at the bottom for the words
+    const gh = h * .46, g = ctx.createLinearGradient(0, y + h - gh, 0, y + h);
+    g.addColorStop(0, 'rgba(20,6,4,0)'); g.addColorStop(.55, 'rgba(20,6,4,.55)'); g.addColorStop(1, 'rgba(20,6,4,.82)');
+    ctx.fillStyle = g; ctx.fillRect(x, y + h - gh, w, gh);
+    const P = Math.round(w * .045);
+    const t1 = (b.title || 'TOUT POUR VOTRE TABLE DES FÊTES').toUpperCase(), t2 = b.sub || '';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    const s1 = flFit(ctx, t1, w - P * 2, Math.round(h * .14), T.PRICE, 12);
+    const s2 = t2 ? flFit(ctx, t2, w - P * 2, Math.round(s1 * .42), T.SANS(800), 10) : 0;
+    const by = y + h - P * .8 - (t2 ? s2 * 1.35 : 0);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = Math.round(s1 * .18);
+    ctx.fillStyle = '#fff'; flFont(ctx, T.PRICE, s1); ctx.fillText(t1, x + P, by);
+    if (t2) { ctx.fillStyle = '#FFD23F'; flFont(ctx, T.SANS(800), s2); ctx.fillText(t2, x + P + 2, by + s2 * 1.35); }
+    ctx.restore();
+    ctx.restore();
+  }
   async function flyerRenderTo(canvas, fmtKey, page) {
     if (flTheme().LAYOUT === 'scene') return flyerRenderScene(canvas, fmtKey, page);
     const F = FL_FORMATS[fmtKey];
@@ -7235,11 +7267,12 @@
       return { u, w, h, manual: (want > 0 ? false : s.manual) || !!pos, fix: pos && pos.cols === cols ? pos : null, lockPos: pos || null };
     });
     let cols = F.cols, maxRows = F.rows, all = mk(cols);
+    const banOn = flBannerOn(fmtKey), banRows = (r) => banOn ? Math.round(r * flBannerFrac()) : 0;   // rows the banner takes on page 1
     if (onePage) {
       // everything on one page: make the grid finer (more, smaller cells) until it all fits
       for (let k = 0; k <= 14; k++) {
         const c2 = F.cols + 2 * k, r2 = Math.round(F.rows * c2 / F.cols), a2 = mk(c2, r2);
-        if (flyerPack(a2, c2).rows <= r2 || k === 14) { cols = c2; maxRows = r2; all = a2; break; }
+        if (flyerPack(a2, c2).rows <= r2 - banRows(r2) || k === 14) { cols = c2; maxRows = r2; all = a2; break; }
       }
       // locked boxes were sized for maxRows; settle on the rows actually used so there is no empty band
       if (all.some(it => it.lockPos)) {
@@ -7256,7 +7289,7 @@
       // FIT TO N PAGES: the coarsest grid (biggest boxes) whose pages come out to N or fewer
       const countPages = (list, c, mr) => {
         let n = 1, cur = [];
-        for (const it of list) { const t = cur.concat([it]); if (cur.length && flyerPack(t, c).rows > mr) { n++; cur = [it]; } else cur = t; }
+        for (const it of list) { const t = cur.concat([it]); if (cur.length && flyerPack(t, c).rows > mr - (n === 1 ? banRows(mr) : 0)) { n++; cur = [it]; } else cur = t; }
         return n;
       };
       // biggest boxes (fewest columns) that come out to EXACTLY N pages; a page may break a little
@@ -7287,7 +7320,7 @@
     // pages: locked boxes stay on their page; the rest flow in order until a page is full
     const lockedOn = (p) => all.filter(it => it.fix && (it.fix.page || 0) === p);
     const lockRows = (p) => Math.max(0, ...lockedOn(p).map(it => it.fix.rows || 0));   // rows the page had when locked
-    const limit = (p) => lockRows(p) || breakRows || maxRows;
+    const limit = (p) => (lockRows(p) || breakRows || maxRows) - (p === 0 ? banRows(maxRows) : 0);
     // TV + FIT TO N PAGES: every box the same size, items spread evenly over the pages,
     // boxes in a neat grid (a short last row is centred)
     const uni = want > 0 && fmtKey === 'tv';
@@ -7343,8 +7376,11 @@
       : pageN > 1 ? Math.max(packed.rows, Math.ceil(maxRows * .75)) : (onePage ? Math.max(packed.rows, Math.ceil(maxRows * .6)) : packed.rows);
     if (!uni && !onePage && lockRows(page)) rows = Math.max(packed.rows, lockRows(page));          // same cell size as when locked
     if (!uni && onePage && all.some(it => it.lockPos)) rows = Math.max(packed.rows, _flOneRows || packed.rows);   // the rows the locked box was converted for
+    const bR = !uni && page === 0 ? banRows(maxRows) : 0;
+    if (bR) rows = Math.max(1, (pageN > 1 || want > 0) ? Math.max(packed.rows, maxRows - bR) : packed.rows) + bR;
     const cw = (W - M * 2 - GAP * (cols - 1)) / cols;
     const ch = rows ? (bodyBot - bodyTop - GAP * (rows - 1)) / rows : 0;
+    if (bR) { await flDrawBanner(ctx, M, bodyTop, W - M * 2, ch * bR + GAP * (bR - 1), T); place = place.map(pl => pl && Object.assign({}, pl, { r: pl.r + bR })); }
     const boxes = [];
     // ONE size for price tags / badges / names across the flyer, so small boxes stay readable
     // and big boxes don't get giant tags (grows only a little with box size)
@@ -7365,10 +7401,10 @@
       const lp = units[i].lockPos;
       if (lp && lp.S && lp.base) { base = lp.base; Sb = Object.assign({}, lp.S, { name: Math.max(lp.S.name || 0, S.name) }); }   // locked: same tag sizes as when it was locked; names never smaller than this grid's (legible)
       const photos = await flyerCard(ctx, units[i].u, x, y, w, h, base, T, Sb, fmtKey);
-      boxes.push({ key: units[i].u.key, x, y, w, h, cw: pl.w, ch: pl.h, r: pl.r, c: pl.c, photos, base, S: Sb });
+      boxes.push({ key: units[i].u.key, x, y, w, h, cw: pl.w, ch: pl.h, r: pl.r - bR, c: pl.c, photos, base, S: Sb });
     }
     flDecals(ctx, TH, { W, H, awH, sw, M, logoX: M, logoY: headTop + (headH - logoH) / 2, logoW, logoH, tx, pY, tW, pH, footTop: H - footH, band: headTop - (awH + sw / 2) }, 'front');
-    return { boxes, cw, ch, gap: GAP, cols, rows, M, bodyTop, page, pages: pageN, onePage };
+    return { boxes, cw, ch, gap: GAP, cols, rows: rows - bR, M, bodyTop: bodyTop + bR * (ch + GAP), page, pages: pageN, onePage };
   }
 
   // Price tag drawn like a shelf tag: small "$", big dollars, raised cents, "/kg" under the cents.
