@@ -2630,7 +2630,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v344</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v345</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3271,7 +3271,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v344</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v345</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -7088,7 +7088,7 @@
     const P = Math.round(w * .045);
     const t1 = (b.title || 'TOUT POUR VOTRE TABLE DES FÊTES').toUpperCase(), t2 = b.sub || '';
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    const s1 = flFit(ctx, t1, w - P * 2, Math.round(h * .14), T.PRICE, 12);
+    const s1 = flFit(ctx, t1, w - P * 2, Math.round(h * .095), T.PRICE, 12);
     const s2 = t2 ? flFit(ctx, t2, w - P * 2, Math.round(s1 * .42), T.SANS(800), 10) : 0;
     const by = y + h - P * .8 - (t2 ? s2 * 1.35 : 0);
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = Math.round(s1 * .18);
@@ -7405,6 +7405,26 @@
     return { boxes, cw, ch, gap: GAP, cols, rows: rows - bR, M, bodyTop: bodyTop + bR * (ch + GAP), page, pages: pageN, onePage };
   }
 
+  // Distinct prices inside a group (max 3), each with the words that tell the products apart
+  // ("Pilon" / "Haut Cuisse"). Weighed scale items (002xxxxx00000) in a group that has a per-kg
+  // product are shown per kg too (the POS weigh flag is missing on some of them).
+  function flyerGroupDeals(u) {
+    if (!u.members || u.members.length < 2) return [];
+    const anyKg = u.members.some(m => m.kg);
+    const key = (m) => [m.pp, m.pq || 1].join('|');
+    const seen = new Map();
+    u.members.forEach(m => { const k = key(m); if (!seen.has(k)) seen.set(k, []); seen.get(k).push(m); });
+    if (seen.size < 2) return [];
+    const words = (m) => flyerNiceName(m.posName).split(' ');
+    const common = new Set(words(u.members[0]).filter(wd => u.members.every(m => words(m).some(x => x.toLowerCase() === wd.toLowerCase()))).map(x => x.toLowerCase()));
+    return [...seen.values()].slice(0, 3).map(ms => {
+      const m = ms[0], r = Object.assign({}, m);
+      if (anyKg && /^002\d{5}00000$/.test(m.code)) r.kg = true;
+      const lab = ms.length === 1 ? words(m).filter(wd => !common.has(wd.toLowerCase()) && !/^(de|du|des|la|le|aux?|et)$/i.test(wd)).slice(0, 2).join(' ') : '';
+      return { r, label: lab };
+    });
+  }
+
   // Price tag drawn like a shelf tag: small "$", big dollars, raised cents, "/kg" under the cents.
   // Every piece is placed from measured glyph heights so it sits dead-centre in the red tag.
   function flDrawTag(ctx, T, r0, right, top, size, maxW) {
@@ -7632,6 +7652,27 @@
     const regUnit = r0.rp != null ? r0.rp / (r0.rq || 1) : null, promoUnit = r0.pp / (r0.pq || 1);
     const off = regUnit ? Math.floor(100 * (1 - promoUnit / regUnit)) : 0;
     if (u.cfg.noPrice) return rects;                // shown without a price (e.g. gift boxes)
+    // a group whose products have different prices: one tag per price, each with its short name
+    const deals = flyerGroupDeals(u);
+    if (deals.length > 1) {
+      const tS = Math.round(tagS * (deals.length > 2 ? .7 : .8));
+      let ty = y - Math.round(tagS * .16);
+      for (const d of deals) {
+        const t = flDrawTag(ctx, T, d.r, x + w + Math.round(tagS * .08), ty, tS, w * .7);
+        if (d.label) {
+          const lS = Math.round(t.big * .3); flFont(ctx, T.SANS(800), lS);
+          const lw = Math.min(ctx.measureText(d.label).width + lS * .9, t.x - x - P * .3), lh = Math.round(lS * 1.5);
+          const lx = t.x - lw - lS * .25, lyy = t.y + (t.h - lh) / 2;
+          if (lw > lS * 2) {
+            ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.14)'; ctx.shadowBlur = lS * .3; ctx.fillStyle = '#fff'; flRound(ctx, lx, lyy, lw, lh, lh / 2); ctx.fill(); ctx.restore();
+            ctx.fillStyle = T.INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(flWrap(ctx, d.label, lw - lS * .6, 1)[0], lx + lw / 2, lyy + lh / 2 + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          }
+        }
+        ty = t.y + t.h + Math.round(tS * .12);
+      }
+      return rects;
+    }
     const tg = flDrawTag(ctx, T, r0, x + w + Math.round(tagS * .08), y - Math.round(tagS * .16), tagS, w * .96);
     let tagBottom = tg.y + tg.h;
     if (regUnit && regUnit > promoUnit + 0.001) {
