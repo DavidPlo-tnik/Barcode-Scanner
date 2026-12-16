@@ -2630,7 +2630,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v343</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v344</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3271,7 +3271,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v343</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v344</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -5768,7 +5768,7 @@
     const cw = { start: pmAddDays(nw.start, -7), end: pmAddDays(nw.start, -1) };   // this Thursday → Wednesday
     const wkey = _fl.mode === 'next' ? nw.start : cw.start;
     const snap = flyerEnterWeek(wkey);
-    _fl.badge = (snap && snap.badge) || null;
+    _fl.badge = null;   // "delivery available soon" strip retired (delivery is live)
     // a week that was planned (frozen copy or saved order): rebuild it exactly as it was planned
     const planned = _fl.mode === 'current' && (snap || (_fl.cfg.weekOrder || {})[cw.start]);
     const inWeek = (w) => { const wk = pmWeekLog(w); return all.filter(r => r.st !== 'ended' && (r.ps || '0000') <= w.end && r.pe >= w.start && !(r.st === 'current' && r.pe < w.end && wk.drop.includes(resolveCode(r.code)))); };
@@ -5935,7 +5935,6 @@
         <select id="fl-theme">${Object.entries(FL_THEMES).map(([k, t]) => `<option value="${k}" ${((_fl.cfg.theme || 'classique') === k) ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>
       ${_fl.fmt === 'tv' ? `<div class="fl-actions"><button class="alt ${_fl.cfg.qr !== false ? 'on' : ''}" id="fl-qr">${_fl.cfg.qr !== false ? '✓ ' : ''}QR CODES ON TV</button></div>` : ''}
       ${_fl.cfg.banner && _fl.cfg.banner.img ? `<div class="fl-actions"><button class="alt ${!_fl.cfg.banner.hide ? 'on' : ''}" id="fl-banner">${!_fl.cfg.banner.hide ? '✓ ' : ''}🎄 HOLIDAY PHOTO BANNER (half of page 1)</button></div>` : ''}
-      <div class="fl-actions"><button class="alt ${_fl.badge ? 'on' : ''}" id="fl-badge">${_fl.badge ? '✓ ' : ''}"DELIVERY AVAILABLE SOON" STRIP (this week only)</button></div>
       <div class="fl-actions"><button id="fl-dl">⬇ SAVE THIS SIZE</button><button class="alt" id="fl-dl-all">⬇ ALL SIZES</button></div>
       <div class="fl-dates"><div><label>FROM</label><input type="date" id="fl-from" value="${_fl.from}"></div><div><label>TO</label><input type="date" id="fl-to" value="${_fl.to}"></div></div>
       <div class="fl-help"><b>Layout:</b> tap the flyer (or ✎ EDIT LAYOUT) for the full-screen editor — zoom, resize, move, photos, lock, undo.
@@ -5959,7 +5958,6 @@
     $('#fl-theme').addEventListener('change', (e) => { _fl.cfg.theme = e.target.value; $('#fl-theme-sw').style.background = flSwatch(flTheme()); flyerSaveCfg(); _fl.page = 0; flyerDraw(); });
     if ($('#fl-qr')) $('#fl-qr').addEventListener('click', () => { _fl.cfg.qr = _fl.cfg.qr === false; flyerSaveCfg(); flyerRenderUI(); });
     if ($('#fl-banner')) $('#fl-banner').addEventListener('click', () => { _fl.cfg.banner.hide = !_fl.cfg.banner.hide; flyerSaveCfg(); _fl.page = 0; flyerRenderUI(); });
-    $('#fl-badge').addEventListener('click', () => { _fl.badge = _fl.badge ? null : 'delivery-soon'; flyerSaveCfg(); flyerRenderUI(); });
     $('#fl-one').addEventListener('change', (e) => { flyerSetPages(+e.target.value); flyerRenderUI(); });
     $('#fl-dl').addEventListener('click', () => { _fl.sel = null; flyerPaintOverlay(); flyerExport([_fl.fmt]); });
     $('#fl-dl-all').addEventListener('click', () => { _fl.sel = null; flyerPaintOverlay(); flyerExport(Object.keys(FL_FORMATS)); });
