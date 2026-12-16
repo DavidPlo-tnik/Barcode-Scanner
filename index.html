@@ -2630,7 +2630,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v345</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v346</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3271,7 +3271,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v345</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v346</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -7073,28 +7073,51 @@
   const flBannerFrac = () => Math.max(.2, Math.min(.7, +((_fl.cfg.banner || {}).frac) || .5));
   async function flDrawBanner(ctx, x, y, w, h, T) {
     const b = _fl.cfg.banner, R = Math.round(Math.min(w, h) * .05);
-    ctx.save(); ctx.shadowColor = `rgba(${(T.TH && T.TH.SH) || '70,5,2'},.35)`; ctx.shadowBlur = Math.round(h * .05); ctx.shadowOffsetY = Math.round(h * .015);
+    ctx.save(); ctx.shadowColor = `rgba(${(T.TH && T.TH.SH) || '70,5,2'},.4)`; ctx.shadowBlur = Math.round(h * .06); ctx.shadowOffsetY = Math.round(h * .018);
     ctx.fillStyle = '#fff'; flRound(ctx, x, y, w, h, R); ctx.fill(); ctx.restore();
     ctx.save(); flRound(ctx, x, y, w, h, R); ctx.clip();
     const im = await flyerRawImg(b.img);
-    if (im) {   // cover-fit, a little above centre so the dishes stay in view
+    if (im) {   // cover-fit, framed low so the dishes at the bottom stay in view; a touch warmer and richer
       const k = Math.max(w / im.width, h / im.height), iw = im.width * k, ih = im.height * k;
-      ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) * .45, iw, ih);
+      try { ctx.filter = 'saturate(1.18) contrast(1.06) brightness(1.04)'; } catch (e) {}
+      ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) * (b.focus != null ? +b.focus : .85), iw, ih);
+      try { ctx.filter = 'none'; } catch (e) {}
     }
-    // dark band at the bottom for the words
-    const gh = h * .46, g = ctx.createLinearGradient(0, y + h - gh, 0, y + h);
-    g.addColorStop(0, 'rgba(20,6,4,0)'); g.addColorStop(.55, 'rgba(20,6,4,.55)'); g.addColorStop(1, 'rgba(20,6,4,.82)');
-    ctx.fillStyle = g; ctx.fillRect(x, y + h - gh, w, gh);
+    // soft dark band at the TOP for the title (the food at the bottom stays clear)
+    const gh = h * .42, g = ctx.createLinearGradient(0, y, 0, y + gh);
+    g.addColorStop(0, 'rgba(18,8,4,.78)'); g.addColorStop(.55, 'rgba(18,8,4,.38)'); g.addColorStop(1, 'rgba(18,8,4,0)');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, gh);
+    // warm glow in the corners
+    const v = ctx.createRadialGradient(x + w / 2, y + h * .6, h * .4, x + w / 2, y + h * .6, w * .75);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,10,0,.28)');
+    ctx.fillStyle = v; ctx.fillRect(x, y, w, h);
     const P = Math.round(w * .045);
-    const t1 = (b.title || 'TOUT POUR VOTRE TABLE DES FÊTES').toUpperCase(), t2 = b.sub || '';
+    const t1 = (b.title || 'TOUT POUR VOTRE TABLE DES FÊTES').toUpperCase();
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    const s1 = flFit(ctx, t1, w - P * 2, Math.round(h * .095), T.PRICE, 12);
-    const s2 = t2 ? flFit(ctx, t2, w - P * 2, Math.round(s1 * .42), T.SANS(800), 10) : 0;
-    const by = y + h - P * .8 - (t2 ? s2 * 1.35 : 0);
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = Math.round(s1 * .18);
-    ctx.fillStyle = '#fff'; flFont(ctx, T.PRICE, s1); ctx.fillText(t1, x + P, by);
-    if (t2) { ctx.fillStyle = '#FFD23F'; flFont(ctx, T.SANS(800), s2); ctx.fillText(t2, x + P + 2, by + s2 * 1.35); }
+    const s1 = flFit(ctx, t1, w - P * 2 - h * .12, Math.round(h * .095), T.PRICE, 12);
+    const ty = y + P * .75 + s1;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = Math.round(s1 * .2); ctx.shadowOffsetY = Math.round(s1 * .05);
+    const gold = ctx.createLinearGradient(0, ty - s1, 0, ty);
+    gold.addColorStop(0, '#FFF6D8'); gold.addColorStop(.55, '#FFE08A'); gold.addColorStop(1, '#E7B54A');
+    ctx.fillStyle = gold; flFont(ctx, T.PRICE, s1); ctx.fillText(t1, x + P, ty);
+    const tw = ctx.measureText(t1).width;
     ctx.restore();
+    // a few gold sparkles around the title
+    const star = (cx, cy, r) => {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * .28 : r; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fill();
+    };
+    ctx.save(); ctx.fillStyle = '#FFE9A8'; ctx.shadowColor = 'rgba(255,220,120,.9)'; ctx.shadowBlur = s1 * .35;
+    star(x + P + tw + s1 * .55, ty - s1 * .62, s1 * .42);
+    star(x + P + tw + s1 * 1.05, ty - s1 * .05, s1 * .22);
+    star(x + P - s1 * .05, ty - s1 * 1.2, s1 * .18);
+    ctx.restore();
+    ctx.restore();
+    // double gold frame
+    ctx.save();
+    ctx.strokeStyle = '#E7C35A'; ctx.lineWidth = Math.max(3, h * .014); flRound(ctx, x + h * .012, y + h * .012, w - h * .024, h - h * .024, R * .85); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,240,200,.7)'; ctx.lineWidth = Math.max(1, h * .004); flRound(ctx, x + h * .032, y + h * .032, w - h * .064, h - h * .064, R * .7); ctx.stroke();
     ctx.restore();
   }
   async function flyerRenderTo(canvas, fmtKey, page) {
