@@ -1208,7 +1208,9 @@
    },
    "name": "Gourmet pâtes de fruits 265g",
    "note": "Orange et citron",
-   "pick": []
+   "pick": [
+    "0482002667019"
+   ]
   },
   {
    "id": "gmx6ksr7t",
@@ -6239,7 +6241,7 @@
    ],
    "from": "2026-12-17",
    "to": "2026-12-23",
-   "at": "2026-12-16T22:21:05.263Z",
+   "at": "2026-12-16T22:21:07.074Z",
    "items": {
     "0023881500000": {
      "sz": {
@@ -7449,7 +7451,9 @@
      },
      "name": "Gourmet pâtes de fruits 265g",
      "note": "Orange et citron",
-     "pick": []
+     "pick": [
+      "0482002667019"
+     ]
     },
     {
      "id": "gmx6ksr7t",
