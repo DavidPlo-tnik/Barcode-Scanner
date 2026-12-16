@@ -126,7 +126,7 @@
   .sup-st.sent { background: #0a84ff; color: #fff; } .sup-st.received { background: #30d158; color: #000; }
   .sup-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .sup-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
-  .sup-pin { position: sticky; top: 112px; z-index: 4; background: var(--bg); padding: 6px 2px 2px; margin: 0 -2px 8px; }
+  .sup-pin { position: sticky; top: var(--pin-top, 150px); z-index: 4; background: var(--bg); padding: 6px 2px 2px; margin: 0 -2px 8px; }
   .sup-pin .sup-search { margin-bottom: 4px; }
   .sup-total b { font-size: 22px; display: block; } .sup-total span { font-size: 11.5px; color: var(--text-dim); }
   .sup-cover { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-dim); margin-bottom: 10px; }
@@ -2630,7 +2630,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v340</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v341</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3271,7 +3271,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v340</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v341</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -13491,6 +13491,12 @@
     const send = box.querySelector('[data-sa="send"]'); if (send) send.disabled = !t.n;
     const chip = el.querySelector('[data-sf="in"]'); if (chip) chip.textContent = 'IN ORDER ' + t.n;
   }
+  // the pinned search sits right under the header + tab bar, whatever their height on this phone
+  function pinTop() {
+    const t = document.querySelector('nav.tabs'); const b = t ? Math.round(t.getBoundingClientRect().bottom) : 150;
+    document.documentElement.style.setProperty('--pin-top', b + 'px'); return b;
+  }
+  window.addEventListener('resize', () => { try { pinTop(); } catch (e) {} });
   function supScroller(el) {
     for (let n = el; n && n !== document.body; n = n.parentElement) {
       const o = getComputedStyle(n).overflowY;
@@ -13525,7 +13531,7 @@
         <button class="btn small" data-sa="addprod">＋ ADD A PRODUCT</button></div>
       <div class="or-chips">${[['all', 'FULL LIST'], ['sugg', 'SUGGESTED ' + nSug], ['in', 'IN ORDER ' + t.n]].map(([f, l]) =>
         `<button class="${_sup.filter === f && !q ? 'on' : ''}" data-sf="${f}">${l}</button>`).join('')}</div>
-      <div class="sup-pin" id="sup-pin"><input id="sup-q" class="sup-search" placeholder="Search their list or our products…" value="${escapeHtml(_sup.q)}" autocomplete="off"></div>
+      ${(() => { setTimeout(pinTop, 0); return ''; })()}<div class="sup-pin" id="sup-pin"><input id="sup-q" class="sup-search" placeholder="Search their list or our products…" value="${escapeHtml(_sup.q)}" autocomplete="off"></div>
       ${_sup.filter === 'all' && !q ? '<div class="or-c3"><span class="sup-ok">Green outline</span> = we carry it (matched to our POS).</div>' : ''}
       ${Object.entries(sections).map(([s, its]) => { if (shown >= LIM) return ''; const part = its.slice(0, LIM - shown); shown += part.length; return `<div class="sup-sec">${escapeHtml(s)}</div>` + part.map(it => supLineHtml(c, it, d, cover)).join(''); }).join('') || '<div class="empty-state">NOTHING HERE</div>'}
       ${list.length > LIM ? `<div class="or-c3">Showing ${LIM} of ${list.length}: search to find the rest.</div>` : ''}`;
@@ -13586,7 +13592,7 @@
         supRenderOrder(el);
         const n = $('#sup-q'); n.focus({ preventScroll: true }); n.setSelectionRange(n.value.length, n.value.length);
         if (searching) {
-          const pin = $('#sup-pin'), top = pin.getBoundingClientRect().top - (sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top) + sc.scrollTop - 112;
+          const pin = $('#sup-pin'), top = pin.getBoundingClientRect().top - (sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top) + sc.scrollTop - pinTop();
           if (sc.scrollTop > top) sc.scrollTop = Math.max(0, top);
         } else if (_sup.scrollBack != null) { sc.scrollTop = _sup.scrollBack; _sup.scrollBack = null; }
       }, 350);
