@@ -6867,7 +6867,7 @@
      "sz": {
       "post": {
        "w": 2,
-       "h": 4
+       "h": 3
       }
      },
      "hide": false
@@ -6876,7 +6876,7 @@
      "sz": {
       "post": {
        "w": 2,
-       "h": 4
+       "h": 3
       }
      },
      "hide": false
@@ -7545,7 +7545,7 @@
      "sz": {
       "post": {
        "w": 2,
-       "h": 4
+       "h": 3
       }
      }
     },
@@ -7576,7 +7576,7 @@
     "img": "images/flyer/holiday-table.jpg",
     "title": "Tout pour votre table des fêtes",
     "sub": "",
-    "frac": 0.5
+    "frac": 0.625
    }
   }
  },
@@ -7584,6 +7584,6 @@
   "img": "images/flyer/holiday-table.jpg",
   "title": "Tout pour votre table des fêtes",
   "sub": "",
-  "frac": 0.5
+  "frac": 0.625
  }
 }
