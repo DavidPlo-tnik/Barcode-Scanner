@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T16:07:25.519Z",
+ "updated": "2026-12-17T16:50:24.118Z",
  "items": {
   "0021010800000": {
    "added": "2026-09-06",
@@ -22332,7 +22332,11 @@
   },
   "0000000004288": {
    "title": "PAMPLEMOUSSE ROUGE",
-   "key": "pamplemousse rge rio star|1UN1"
+   "key": "pamplemousse rge rio star|1UN1",
+   "pin": {
+    "code": "0000000004495",
+    "at": "2026-12-17 11:50:20"
+   }
   },
   "0085134600105": {
    "title": "CROUSTILLES DE PLANTAIN SALÉES",
