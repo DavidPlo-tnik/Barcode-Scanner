@@ -6272,7 +6272,7 @@
    ],
    "from": "2026-12-17",
    "to": "2026-12-23",
-   "at": "2026-12-17T01:05:59.606Z",
+   "at": "2026-12-17T13:50:51.681Z",
    "items": {
     "0023881500000": {
      "sz": {
@@ -7576,7 +7576,8 @@
     "img": "images/flyer/holiday-table.jpg",
     "title": "Tout pour votre table des fêtes",
     "sub": "",
-    "frac": 0.625
+    "frac": 0.625,
+    "hide": true
    }
   }
  },
