@@ -424,6 +424,10 @@
   }
 
   .scanner-controls { margin-top: 14px; display: flex; gap: 8px; }
+  .torch-btn { position: absolute; top: 10px; right: 10px; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35);
+    background: rgba(0,0,0,.45); color: #fff; font-size: 22px; line-height: 1; display: none; align-items: center; justify-content: center; padding: 0; -webkit-tap-highlight-color: transparent; }
+  .torch-btn.on { background: #FFD23F; color: #000; border-color: #FFD23F; box-shadow: 0 0 18px rgba(255,210,63,.6); }
+  .ed-scan-view { position: relative; }
   .btn {
     padding: 14px 18px; font-family: var(--font-display); font-size: 12px;
     font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
@@ -2630,7 +2634,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v348</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v349</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -2657,6 +2661,7 @@
 </nav>
 
 <section id="scanner-view" class="active">
+  <div id="scan-block">
   <div class="scanner-frame">
     <video id="scanner-video" playsinline autoplay muted></video>
     <div class="scanner-overlay"><div class="reticle"></div></div>
@@ -2675,6 +2680,7 @@
   </form>
 
   <div class="scanner-status" id="status">CAMERA OFF</div>
+  </div>
 
   <div class="recent" id="recent-section" style="display: none;">
     <div class="section-title">SCAN HISTORY</div>
@@ -2929,8 +2935,9 @@
       <button class="ed-tab" data-edtab="supp">SUPP</button>
     </div>
     <div id="ed-edit-panel">
-      <button class="ed-scan-btn" id="ed-scan-btn"><span>⌘</span> Scan an item</button>
-      <button class="photo-scan-btn" id="ed-photo-btn" type="button" style="margin-top:-2px;">🖼 Barcode from a photo</button>
+      <div id="ed-scan-slot"></div>   <!-- the SCAN tab's scanner moves here (same screen, same buttons) -->
+      <button class="ed-scan-btn" id="ed-scan-btn" style="display:none;"><span>⌘</span> Scan an item</button>
+      <button class="photo-scan-btn" id="ed-photo-btn" type="button" style="display:none;">🖼 Barcode from a photo</button>
       <input type="text" id="ed-search" class="ed-search" placeholder="or search by name / barcode" autocomplete="off" />
       <button class="photo-scan-btn" id="ed-new-btn" type="button" style="margin-top:0;">＋ New item (not in the POS yet)</button>
       <div id="ed-scanner-wrap" style="display:none;">
@@ -3271,7 +3278,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v348</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v349</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -4308,6 +4315,7 @@
   let backCameras = [];
   let currentCameraIndex = 0;
   const CAMERA_PREF_KEY = 'decarie_camera_pref_v1';
+  try { localStorage.removeItem(CAMERA_PREF_KEY); } catch (e) {}   // old 'last camera used' memory: the best camera is picked now
 
   // Score a camera label to find the "main" rear camera.
   // Samsung phones with multi-camera setups expose ALL back cameras to the browser,
@@ -4327,6 +4335,65 @@
     // The "main" camera on Samsung is often called "camera2 0" or just numbered "0"
     if (/camera2?\s*0\b|^0$|\b0,/.test(l)) score += 30;
     return score;
+  }
+
+  // ── Flash: a round button on every live camera view (shown only when the camera has a torch) ──
+  function torchSetup(videoEl) {
+    const frame = videoEl && videoEl.parentElement; if (!frame) return;
+    let btn = frame.querySelector('.torch-btn');
+    if (!btn) {
+      btn = document.createElement('button'); btn.type = 'button'; btn.className = 'torch-btn'; btn.textContent = '🔦'; btn.setAttribute('aria-label', 'Flash');
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const tr = videoEl.srcObject && videoEl.srcObject.getVideoTracks()[0]; if (!tr) return;
+        const on = !btn.classList.contains('on');
+        try { await tr.applyConstraints({ advanced: [{ torch: on }] }); btn.classList.toggle('on', on); }
+        catch (err) { showToast('Flash not available on this camera', true); }
+      });
+      frame.appendChild(btn);
+    }
+    btn.classList.remove('on'); btn.style.display = 'none';
+    let tries = 0;
+    const check = () => {     // the track is ready a moment after the stream starts
+      const tr = videoEl.srcObject && videoEl.srcObject.getVideoTracks()[0];
+      if (!tr) { if (++tries < 20) setTimeout(check, 250); return; }
+      let caps = {}; try { caps = tr.getCapabilities ? tr.getCapabilities() : {}; } catch (e) {}
+      btn.style.display = caps.torch ? 'flex' : 'none';
+    };
+    check();
+  }
+  function torchHide(videoEl) { const b = videoEl && videoEl.parentElement && videoEl.parentElement.querySelector('.torch-btn'); if (b) { b.style.display = 'none'; b.classList.remove('on'); } }
+
+  // ── Pick the RIGHT back camera by itself: phones like the Galaxy S24 list 2+ back cameras and only the
+  // main one focuses up close. Each back camera is opened once, briefly; the one with flash + continuous
+  // autofocus + the most pixels wins. Remembered per phone. The CAM switch still works for the session.
+  async function camProbeScore(d) {
+    let st = null;
+    try {
+      st = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId } } });
+      const tr = st.getVideoTracks()[0];
+      const c = (tr.getCapabilities && tr.getCapabilities()) || {};
+      let sc = 0;
+      if (c.torch) sc += 100;
+      if ((c.focusMode || []).includes('continuous')) sc += 60;
+      if (c.width && c.width.max) sc += Math.min(60, c.width.max / 100);
+      if (c.zoom && c.zoom.max > 1) sc += 5;
+      return sc;
+    } catch (e) { return -1; }
+    finally { if (st) st.getTracks().forEach(t => t.stop()); }
+  }
+  async function camOrderBest(backs) {
+    if (backs.length < 2) return backs;
+    const sig = backs.map(d => d.deviceId).sort().join('|');
+    let best = null;
+    try { const k = JSON.parse(localStorage.getItem('camBestV1') || 'null'); if (k && k.sig === sig) best = k.id; } catch (e) {}
+    if (!best) {
+      let top = -2;
+      for (const d of backs.slice(0, 5)) { const sc = (await camProbeScore(d)) + scoreCameraLabel(d.label) / 10; if (sc > top) { top = sc; best = d.deviceId; } }
+      try { localStorage.setItem('camBestV1', JSON.stringify({ sig, id: best })); } catch (e) {}
+    }
+    const i = backs.findIndex(d => d.deviceId === best);
+    return i > 0 ? [backs[i]].concat(backs.filter((_, j) => j !== i)) : backs;
   }
 
   async function enumerateCameras() {
@@ -4350,8 +4417,9 @@
     });
     if (backs.length === 0) backs = allVideo;
 
-    // Sort by score, highest first (best main camera at index 0)
+    // Sort by score, highest first (best main camera at index 0), then let the cameras prove it
     backs.sort((a, b) => scoreCameraLabel(b.label) - scoreCameraLabel(a.label));
+    try { backs = await camOrderBest(backs); } catch (e) {}
     return backs;
   }
 
@@ -4425,12 +4493,8 @@
         backCameras = await enumerateCameras();
       }
 
-      // Restore previously chosen camera if available
-      const savedId = localStorage.getItem(CAMERA_PREF_KEY);
-      if (savedId) {
-        const idx = backCameras.findIndex(d => d.deviceId === savedId);
-        if (idx >= 0) currentCameraIndex = idx;
-      }
+      // the CAM switch only lasts until the camera is stopped: every new start uses the best camera
+      currentCameraIndex = 0;
 
       await startWithCurrentCamera(videoEl);
       updateCameraButton();
@@ -4482,8 +4546,7 @@
       }
     );
 
-    // Persist this camera choice
-    if (cam) localStorage.setItem(CAMERA_PREF_KEY, cam.deviceId);
+    torchSetup(videoEl);
 
     const label = cam && cam.label ? cam.label.slice(0, 30) : 'CAMERA';
     setStatus(`SCANNING · ${label.toUpperCase()}`, 'ok');
@@ -4529,18 +4592,38 @@
         videoEl.srcObject = null;
       }
     } catch (e) { /* ignore */ }
+    torchHide($('#scanner-video'));
     setStatus('CAMERA OFF');
     $('#start-btn').disabled = false;
     $('#stop-btn').disabled = true;
     $('#switch-camera-btn').style.display = 'none';
   }
 
+  // The scanner block (camera, switch, flash, photo, type-in) is ONE piece of the page: it sits in SCAN,
+  // and moves into EDIT when that tab opens, where a scan opens the POS editor instead of the product card.
+  let _scanTarget = 'scan';
+  function scanBlockTo(where) {
+    const b = $('#scan-block'); if (!b) return;
+    const dest = where === 'editor' ? $('#ed-scan-slot') : $('#scanner-view');
+    if (b.parentElement !== dest) { if (codeReader) stopScanner(); dest.insertBefore(b, dest.firstChild); }
+    _scanTarget = where;
+    $('#manual-input').placeholder = where === 'editor' ? 'Or type barcode to edit…' : 'Or type barcode…';
+  }
+  function edFromScan(code) {
+    if (navigator.vibrate) navigator.vibrate(50);
+    stopScanner();
+    const p = lookup(code);
+    if (_niPick) { if (p) niUseModel(p.code); else showToast('Not in the POS: scan an item that exists', true); }
+    else if (p) showPosDirectEditor(p.code);
+    else niStart(code);
+  }
   function onScanSuccess(decoded) {
     const now = Date.now();
     if (decoded === lastScanCode && now - lastScanTime < 1500) return;
     lastScanCode = decoded;
     lastScanTime = now;
 
+    if (_scanTarget === 'editor') { edFromScan(decoded); return; }
     // Scale-audit mode consumes scans (compares embedded price vs POS)
     if (handleAuditScan(decoded)) return;
 
@@ -5222,9 +5305,7 @@
     try {
       _pmReader = new ZXingBrowser.BrowserMultiFormatReader();
       if (backCameras.length === 0) backCameras = await enumerateCameras();
-      const savedId = localStorage.getItem(CAMERA_PREF_KEY);
-      let cam = savedId ? backCameras.find(d => d.deviceId === savedId) : null;
-      if (!cam) cam = backCameras[0];
+      const cam = backCameras[0];   // the best back camera (see camOrderBest)
       const vc = cam ? { deviceId: { exact: cam.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
                      : { facingMode: { ideal: 'environment' } };
       _pmScanCtl = await _pmReader.decodeFromConstraints({ video: vc }, $('#pm-video'), (result) => {
@@ -5235,6 +5316,7 @@
         if (p) { if (navigator.vibrate) navigator.vibrate(40); pmOpenForm(p.code); }
         else showToast('Product not found', true);
       });
+      torchSetup($('#pm-video'));
     } catch (e) {
       showToast('Camera error', true);
       pmStopScan();
@@ -8267,9 +8349,7 @@
       const videoEl = $('#ed-video');
       _edCodeReader = new ZXingBrowser.BrowserMultiFormatReader();
       if (backCameras.length === 0) backCameras = await enumerateCameras();
-      const savedId = localStorage.getItem(CAMERA_PREF_KEY);
-      let cam = savedId ? backCameras.find(d => d.deviceId === savedId) : null;
-      if (!cam) cam = backCameras[0];
+      const cam = backCameras[0];   // the best back camera (see camOrderBest)
       const vc = cam ? { deviceId: { exact: cam.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
                      : { facingMode: { ideal: 'environment' } };
       _edScanControls = await _edCodeReader.decodeFromConstraints({ video: vc }, videoEl, (result) => {
@@ -12215,7 +12295,9 @@
     $('#promo-view').classList.toggle('active', name === 'promo');
     $('#orders-view').classList.toggle('active', name === 'orders' || name === 'suppliers');
     if (name !== 'promo') pmStopScan();
-    if (name !== 'scanner' && codeReader) stopScanner();
+    if (name === 'editor') scanBlockTo('editor');
+    else if (name === 'scanner') scanBlockTo('scan');
+    if (name !== 'scanner' && name !== 'editor' && codeReader) stopScanner();
     if (name !== 'count' && countCodeReader) stopCountScanner();
     if (name !== 'editor' && _edCodeReader) stopEdScanner();
     if (name === 'search') setTimeout(() => $('#search-input').focus(), 50);
@@ -16355,10 +16437,7 @@
 
       // Reuse the same back-camera selection logic as the main scanner
       if (backCameras.length === 0) backCameras = await enumerateCameras();
-      const savedId = localStorage.getItem(CAMERA_PREF_KEY);
-      let cam = null;
-      if (savedId) cam = backCameras.find(d => d.deviceId === savedId);
-      if (!cam) cam = backCameras[0];
+      const cam = backCameras[0];   // the best back camera (see camOrderBest)
 
       const videoConstraints = cam ? {
         deviceId: { exact: cam.deviceId },
@@ -16371,6 +16450,7 @@
         videoEl,
         (result) => { if (result) onCountScanSuccess(result.getText()); }
       );
+      torchSetup(videoEl);
       countBanner('READY · SCAN ITEM', 'ok', 1200);
     } catch (e) {
       console.error('Count scanner start error:', e);
@@ -17533,6 +17613,7 @@
       e.preventDefault();
       const v = $('#manual-input').value.trim();
       if (!v) return;
+      if (_scanTarget === 'editor') { $('#manual-input').value = ''; const p = lookup(v); if (_niPick) { if (p) niUseModel(p.code); else showToast('Not in the POS', true); } else if (p) showPosDirectEditor(p.code); else niStart(v); return; }
       const p = lookup(v);
       if (p) {
         pushRecent(p.code);
