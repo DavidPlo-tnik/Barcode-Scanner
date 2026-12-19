@@ -2634,7 +2634,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v349</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v350</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3278,7 +3278,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v349</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v350</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -8274,7 +8274,11 @@
   // flags) under the new code, then writes the name / size / price / cost typed here.
   // POS codes are the barcode WITHOUT its check digit, padded to 13 (UPC 062356548282 -> 0006235654828).
   function niPosCode(raw) {
-    const d = String(raw || '').replace(/\D/g, '');
+    let d = String(raw || '').replace(/\D/g, '');
+    // scale label (price inside the barcode): 2 PPPPP x XXXX c  ->  POS code 002PPPPP00000 (price comes from the label)
+    if (d.length === 13 && d.startsWith('02')) d = d.slice(1);
+    if (d.length === 12 && d[0] === '2') return { code: '002' + d.slice(1, 6) + '00000', scale: true };
+    if (/^002\d{5}00000$/.test(d)) return { code: d, scale: true };
     if (![8, 12, 13].includes(d.length)) return { err: 'Scan or type the FULL barcode (8, 12 or 13 digits)' };
     const body = d.slice(0, -1), chk = +d.slice(-1);
     let sum = 0; body.split('').reverse().forEach((x, i) => { sum += (+x) * (i % 2 === 0 ? 3 : 1); });
@@ -8305,7 +8309,7 @@
     const ex = lookup(raw);
     if (ex) { openPosDirect(ex.code); return; }
     if (_niAsking) return; _niAsking = true;
-    const yes = await appAsk('NOT IN THE POS', `<span class="ask-code">${escapeHtml(raw)}</span>This barcode is not in the POS yet. Create a new item?`, '＋ CREATE NEW ITEM');
+    const yes = await appAsk('NOT IN THE POS', r.scale ? `<span class="ask-code">SCALE PLU ${r.code.slice(3, 8)}</span>This scale item is not in the POS yet. Create it? (its price will be set to 0: the label carries the price)` : `<span class="ask-code">${escapeHtml(raw)}</span>This barcode is not in the POS yet. Create a new item?`, '＋ CREATE NEW ITEM');
     _niAsking = false;
     if (!yes) return;
     if (_posUnlocked && _pinRole === 'staff') { showToast('New items need the owner PIN', true); return; }
@@ -10012,6 +10016,8 @@
       const nm = $('#pd-title').value.trim();
       if (nm === ((_pdCtx.original.name || '').trim()) && !(await appAsk('SAME NAME', 'The name is still the copied item\'s name.<br>Create it anyway?', 'CREATE ANYWAY'))) return;
       ch.op = 'new_item'; ch.model = _pdCtx.newFrom; ch.code = _pdCtx.code;
+      // scale codes: the price is on the label, so the POS price side starts at zero (no promo)
+      if (/^002\d{5}00000$/.test(ch.code)) { ch.price = 0; delete ch.multibuy; delete ch.promo; ch.clear_promo = true; ch.scale_zero = true; }
       const nb = $('#pd-save'); nb.disabled = true; nb.textContent = 'Creating…';
       try {
         await queuePosChange(ch);
