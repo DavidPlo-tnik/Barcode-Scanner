@@ -2642,7 +2642,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v351</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v352</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3286,7 +3286,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v351</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v352</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12716,11 +12716,17 @@
       for (let n = 0; n < 3 * (+it.q || 1); n++) if (take(x => x.k.startsWith('combo:'))) any = true;
       ok[i] = any;
     });
-    // 3) anything left: a register line at the same price is the same thing under another code
+    // 3) anything left: a register line at the same price is the same thing under another code --
+    //    but only a generic code (EPICERIE DIVERS…) or a line whose name shares a word with the item.
+    //    (A $5.99 sour cream must not count as the $5.99 sauerkraut pierogies that were not there.)
+    const words = (t) => new Set(String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .split(/[^a-z\u0400-\u04ff]+/).filter(w => w.length >= 4 && !/^(avec|pour|style|gout|sans|gourmet|classique|nature)$/.test(w)));
+    const generic = (x) => /DIVER|DEPT|MANUEL|^\s*$/i.test(x.it.name || '');
+    const alike = (it, x) => { const a = words(it.t), b = words(x.it.name); for (const w of a) if (b.has(w)) return true; return false; };
     o.items.forEach((it, i) => {
       if (ok[i]) return;
       const want = +(it.p * (+it.q || 1)).toFixed(2), unit = +(+it.p).toFixed(2);
-      ok[i] = take(x => Math.abs((+x.it.amt || 0) - want) < 0.015 || Math.abs((+x.it.amt || 0) - unit) < 0.015);
+      ok[i] = take(x => (Math.abs((+x.it.amt || 0) - want) < 0.015 || Math.abs((+x.it.amt || 0) - unit) < 0.015) && (generic(x) || alike(it, x)));
     });
     // a second unit of something already matched is not "extra"
     const okKeys = new Set(o.items.filter((_, i) => ok[i]).map(it => K(it.code)));
@@ -12765,13 +12771,22 @@
     mt = mt || orMatch(o);
     if (!mt) return { pairs: [], missing: [], extra: [] };
     const extra = mt.extra.slice(), pairs = [], missing = [];
-    mt.missing.forEach(it => {
-      if (!extra.length) { missing.push(it); return; }
-      const want = (+it.p || 0) * (+it.q || 1);
-      let bi = 0; extra.forEach((x, i) => { if (Math.abs((+x.amt || 0) - want) < Math.abs((+extra[bi].amt || 0) - want)) bi = i; });
-      pairs.push({ from: it, to: extra.splice(bi, 1)[0] });
+    // a replacement must look like the same kind of thing (a shared word: "crème sure", "adjika", "sauce"…);
+    // otherwise the ordered item is NOT AVAILABLE and the rung one is ADDED -- never paired by price alone
+    const words = (t) => new Set(String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .split(/[^a-z\u0400-\u04ff]+/).filter(w => w.length >= 4 && !/^(avec|pour|style|gout|sans|gourmet|classique|nature)$/.test(w)));
+    // best matches first: most shared words, then closest price (so "Veres adjika" pairs with adjika, not Veres sauce)
+    const cand = [];
+    mt.missing.forEach((it, i) => {
+      const want = (+it.p || 0) * (+it.q || 1), a = words(it.t);
+      extra.forEach((x, j) => { const b = words(x.name); let n = 0; for (const w of a) if (b.has(w)) n++;
+        if (n) cand.push({ i, j, n, d: Math.abs((+x.amt || 0) - want) }); });
     });
-    return { pairs, missing, extra };
+    cand.sort((p, q) => q.n - p.n || p.d - q.d);
+    const usedI = new Set(), usedJ = new Set(), to = {};
+    cand.forEach(c => { if (usedI.has(c.i) || usedJ.has(c.j)) return; usedI.add(c.i); usedJ.add(c.j); to[c.i] = c.j; });
+    mt.missing.forEach((it, i) => { if (to[i] != null) pairs.push({ from: it, to: extra[to[i]] }); else missing.push(it); });
+    return { pairs, missing, extra: extra.filter((_, j) => !usedJ.has(j)) };
   }
   // the website shows no taxes: the 10% rule compares totals BEFORE taxes
   const orEst = (o) => +(o.subtotal || o.est_total || 0);
