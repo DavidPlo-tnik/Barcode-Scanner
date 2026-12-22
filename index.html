@@ -2605,6 +2605,14 @@
   .ex-act.photo { justify-content: center; border-color: var(--accent); color: var(--accent); }
   .ex-act.danger { color: var(--bad); background: transparent; margin-top: 14px; }
   .ex-act-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ex-stock { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .ex-stock button { padding: 12px 6px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; font-size: 13.5px; }
+  .ex-stock button.on { outline: 2px solid currentColor; }
+  .ex-stock .st-in { color: var(--good, #30d158); } .ex-stock .st-low { color: #ff9f0a; } .ex-stock .st-out { color: var(--bad); }
+  .ex-stock-cnt { display: flex; gap: 6px; margin-bottom: 6px; } .ex-stock-cnt input { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 16px; }
+  .ex-stock-cnt button { padding: 0 18px; border-radius: 12px; border: 0; background: #ff9f0a; color: #000; font-weight: 800; }
+  .ex-stock-note { font-size: 12px; color: var(--text-dim, #888); margin: -2px 2px 8px; }
+  .ex-tag.low { background: rgba(255,159,10,.18); color: #ff9f0a; }
   /* rows */
   .ecom-row { min-height: 72px; border-radius: 10px; margin-bottom: 6px; }
   .ecom-thumb-wrap { width: 72px; background: #fff; }
@@ -2634,7 +2642,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v350</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v351</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3278,7 +3286,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v350</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v351</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -15012,6 +15020,30 @@
     return p && p[0] ? String(p[0]).replace(/\s+/g, ' ').trim() : code;
   }
 
+  // stock state shown in the ECOM action sheet / row tags (same answers as the 📋 stock check)
+  function ecomLowLeft(code) {
+    const ck = (_sc.checks || {})[code]; if (!ck || ck.r !== 'low' || !_ecomCatalog || !DATA.last_14_days) return null;
+    const { dq } = scSeries(code, _ecomCatalog);
+    return scLeft(ck, dq, DATA.last_14_days.slice(-14), 0);
+  }
+  function ecomStockState(code, r) {
+    if (r.oos) return { k: 'out', note: 'Shown as SOLD OUT on the website' + (((_ecomCatalog || {items:{}}).items[code] || {}).oosAt ? ' since ' + scDay(_ecomCatalog.items[code].oosAt).slice(5) : '') + '.' };
+    const lf = ecomLowLeft(code);
+    if (lf) return { k: 'low', note: `LOW: ~${scQty(code, Math.max(0, lf.left))} left (counted ${scQty(code, lf.counted)} ${scAgo(lf.at)}). Marks itself out when the sales use it up.` };
+    const ck = (_sc.checks || {})[code];
+    return { k: '', note: ck && ck.r === 'in' ? 'Last checked in stock ' + scAgo(ck.at) + '.' : 'LOW = type how many are left; the app counts down with the sales.' };
+  }
+  async function ecomStockSet(code, act, q) {
+    if (!_sc.checks) await scLoadChecks();
+    _sc.pend[code] = { act, at: new Date().toISOString(), by: scWho() };
+    if (act === 'low') _sc.pend[code].q = q;
+    scOverlay(_ecomCatalog);
+    if (_sc.list) ['out', 'stale', 'back', 'auto', 'low'].forEach(k => { _sc.list[k] = (_sc.list[k] || []).filter(x => x.code !== code); });
+    scBadge();
+    showToast(act === 'out' ? 'OUT OF STOCK — sold out on the site' : act === 'back' ? 'BACK IN STOCK on the site' : act === 'low' ? `LOW — ${scQty(code, q)} left, counting down` : 'IN STOCK ✓');
+    renderEcom();
+    scFlush();
+  }
   async function ecomToggleOos(code) {
     const cat0 = await fetchEcomCatalog();
     const isOut = !!(cat0.items[code] && cat0.items[code].oos);
@@ -15040,7 +15072,8 @@
   //  before a customer orders them. Per item, from the register sales:
   //   • how often it normally sells (share of days with a sale; else from its weekly rate)
   //   • how long it has now gone without a sale (today counts only for the part of the day already gone)
-  //   → chance of such a silence if it were still on the shelf: (1 − p)^days. Under 5% = suggest it.
+  //   → chance of such a silence if it were still on the shelf: (1 − p)^days. Under 10% = suggest it (under 2% = LIKELY OUT).
+  //   • selling much slower than usual over the last 3 days (30% or less of normal)
   //  Also: stock from the last supplier delivery probably sold through, and items marked out of
   //  stock on the site that are selling again at the register. "In stock" answers are shared
   //  (pos/stock_checks.json) and quiet the item until it goes silent again after the check.
@@ -15263,7 +15296,7 @@
         low.push({ code, name, why: `~${scQty(code, lf.left)} left (counted ${scQty(code, lf.counted)} ${scAgo(lf.at)})${when}.`, score: lf.days == null ? 0 : -lf.days, left: lf.left, last });
         return;
       }
-      if (active < 4) return;                          // not a regular seller: silence means nothing
+      if (active < 2) return;                          // sold in fewer than 2 of the last 8 weeks: silence means nothing
       // trailing silence, in "normal days": each quiet day counts by how busy the store was that day
       // (a slow Monday counts less than a busy Saturday; today counts for what has been sold so far)
       let gap = 0;
@@ -15285,28 +15318,37 @@
       const dl = scDelivery(code, dq, dates);
       const reasons = [];
       let score = 0, level = '';
-      if (P < 0.02 && gap >= 1) {
-        level = P < 0.01 ? 'bad' : 'warn';
+      if (P < 0.10 && gap >= 0.6) {
+        level = P < 0.02 ? 'bad' : 'warn';
         score = -Math.log(P);
         let d = 0; for (let i = dq.length - 1; i >= 0 && !(dq[i] > 0); i--) if (i < dq.length - 1) d++;
         const tz = dq[dq.length - 1] === 0 && dates[dates.length - 1] === today;
         reasons.push(`Usually sells ${p >= 0.85 ? 'every day' : Math.round(p * 7) + ' days a week'}; ${d ? 'no sale in ' + d + ' day' + (d > 1 ? 's' : '') + (tz ? ', none yet today' : '') : 'none yet today'}.`);
       }
-      if (dl && !dl.old && dl.share >= 0.85) {
+      if (dl && !dl.old && dl.share >= 0.75) {
         score = Math.max(score, 2 + dl.share);
         level = level || (dl.share >= 1 ? 'bad' : 'warn');
         reasons.push(`Sold ~${Math.round(dl.sold * 10) / 10} of the ${Math.round(dl.qty * 10) / 10} received ${dl.date.slice(5)} (${(_sup.cfg[dl.sid] || {}).name || dl.sid}).`);
       }
+      // selling much slower than usual over the last 3 days (shelf nearly empty, only odd ones left)
+      if (!reasons.length && rate > 0) {
+        const fresh = ck && ck.r === 'in' && (Date.now() - new Date(ck.at).getTime()) < 2 * 864e5;
+        const n = dq.length, exp3 = (rate / 7) * (dayW[n - 1] + dayW[n - 2] + dayW[n - 3]), act3 = dq[n - 1] + dq[n - 2] + dq[n - 3];
+        if (!fresh && exp3 >= 2 && act3 <= 0.3 * exp3) {
+          level = 'warn'; score = 1.5 + (1 - act3 / exp3);
+          reasons.push(`Selling much slower than usual: ${+act3.toFixed(2)} in the last 3 days, usually ~${Math.round(exp3 * 10) / 10}.`);
+        }
+      }
       if (!reasons.length) return;
       const price = arr[1] || 0;
-      out.push({ code, name, why: reasons.join(' '), level, score: score + Math.log(1 + rate * price) * 0.5, rate, stale: quietDays >= 9 && !(dl && !dl.old && dl.share >= 0.85), last });
+      out.push({ code, name, why: reasons.join(' '), level, score: score + Math.log(1 + rate * price) * 0.5, rate, stale: quietDays >= 9 && !(dl && !dl.old && dl.share >= 0.75), last });
     });
     out.sort((a, b) => b.score - a.score);
     back.sort((a, b) => b.score - a.score);
     auto.sort((a, b) => b.score - a.score);
     low.sort((a, b) => b.score - a.score);
     // fresh silences first (just ran out); long ones (9+ days: out for a while, seasonal or discontinued) apart
-    _sc.list = { out: out.filter(r => !r.stale).slice(0, 25), stale: out.filter(r => r.stale).slice(0, 40), back, auto, low, at: Date.now() };
+    _sc.list = { out: out.filter(r => !r.stale).slice(0, 50), stale: out.filter(r => r.stale).slice(0, 40), back, auto, low, at: Date.now() };
     // a LOW count that has run down: out of stock on the site now, by itself (any phone that opens the app does it)
     if (autoNow.length && GH_HAS_TOKEN) {
       const at = new Date().toISOString();
@@ -15884,22 +15926,44 @@
     const r = _ecomRows.find(x => x.code === code) || _ecomRowsBase.find(x => x.code === code); if (!r) return;
     const yr = '$' + Math.round(r.rev || 0).toLocaleString() + '/yr';
     const aisle = !_aisleCfg ? '' : !r.pl.a ? '⚠ none' : aisleName(r.pl.a) + (r.pl.s ? ' › ' + r.pl.s : '') + (r.pl.ov ? ' ✎' : '');
+    const stk = ecomStockState(code, r);
     $('#ecom-act-body').innerHTML = `
       <div class="ex-act-head">${r.photo ? `<img src="${photoSrc(r.photo)}" alt="">` : '<div class="ex-noimg">NO PHOTO</div>'}
         <div><b>${escapeHtml(r.name.trim())}</b><small>${r.price != null ? priceText(r.priceCode || r.code, r.price) + ' · ' : ''}${r.sizeText ? escapeHtml(r.sizeText) + ' · ' : ''}${yr}<br>${escapeHtml(r.code)}</small></div></div>
+      <div class="ex-stock" id="ex-stock">
+        <button class="st-in${stk.k === 'in' ? ' on' : ''}" data-st="in">✓ IN STOCK</button>
+        <button class="st-low${stk.k === 'low' ? ' on' : ''}" data-st="low">LOW</button>
+        <button class="st-out${stk.k === 'out' ? ' on' : ''}" data-st="out">✗ OUT</button>
+      </div>
+      <div class="ex-stock-note">${escapeHtml(stk.note)}</div>
       <div class="ex-act-row">
-        <button class="ex-act${r.oos ? ' out' : ''}" data-x="oos"><i>${r.oos ? '⛔' : '✓'}</i>${r.oos ? 'Out of stock' : 'In stock'}</button>
         <button class="ex-act${r.featured ? ' feat' : ''}" data-x="feat"><i>${r.featured ? '★' : '☆'}</i>${r.featured ? 'Featured' : 'Feature it'}</button>
+        <button class="ex-act" data-x="open"><i>ⓘ</i>Details</button>
       </div>
       <div class="ex-act-row">
         <button class="ex-act photo" data-x="studio"><i>✨</i>Photo studio</button>
         <button class="ex-act photo" data-x="photo"><i>📷</i>Add a photo</button>
       </div>
-      <button class="ex-act" data-x="open"><i>ⓘ</i>Details &amp; photos<small>${r.nPhotos ? r.nPhotos + ' photo' + (r.nPhotos === 1 ? '' : 's') : 'no photo yet'}</small></button>
       ${_aisleCfg ? `<button class="ex-act" data-x="aisle"><i>🧭</i>Website aisle<small>${escapeHtml(aisle)}</small></button>` : ''}
       <button class="ex-act" data-x="edit"><i>⚡</i>POS editor<small>price, name, size</small></button>
       ${r.pf ? `<button class="ex-act" data-x="fam"><i>🌿</i>Brand codes<small>${r.pf.members.length} · price from ${escapeHtml(r.pf.official.replace(/^0+/, ''))}</small></button>` : ''}
       <button class="ex-act danger" data-x="del"><i>✕</i>Remove from the website</button>`;
+    $('#ecom-act-body').querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', async () => {
+      const st = b.dataset.st;
+      if (st === 'low') {
+        const kg = !!((_editData && _editData.items[resolveCode(code)]) || {}).bal;
+        const box = $('#ex-stock');
+        box.outerHTML = `<div class="ex-stock-cnt" id="ex-stock"><input type="number" inputmode="decimal" min="0" step="${kg ? '0.1' : '1'}" placeholder="${kg ? 'kg left on the shelf' : 'how many left?'}"><button>OK</button></div>`;
+        const inp = $('#ex-stock input'), ok = $('#ex-stock button'); inp.focus();
+        const go = () => { const v = parseFloat(String(inp.value).replace(',', '.')); if (isNaN(v) || v < 0) { showToast('Type how many are left', true); inp.focus(); return; }
+          $('#ecom-act-modal').classList.remove('open'); ecomStockSet(code, v === 0 ? 'out' : 'low', v); };
+        ok.onclick = go; inp.onkeydown = (k) => { if (k.key === 'Enter') go(); };
+        return;
+      }
+      if (st === 'out' && !(await appAsk('OUT OF STOCK?', escapeHtml(r.name.trim()) + '<br><br>It will show as sold out on the website.', '✗ MARK OUT'))) return;
+      $('#ecom-act-modal').classList.remove('open');
+      ecomStockSet(code, st === 'in' && r.oos ? 'back' : st);
+    }));
     $('#ecom-act-body').querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => {
       const x = b.dataset.x; $('#ecom-act-modal').classList.remove('open');
       if (x === 'oos') ecomToggleOos(code);
@@ -15928,6 +15992,7 @@
     const status = $('#ecom-statusbar');
     const [cat] = await Promise.all([fetchEcomCatalog(), fetchAisleCfg()]);
     if (tok !== _ecomRenderTok) return;     // a newer render started meanwhile: let it draw
+    if (!_sc.checks && !_sc.loadingForEcom) { _sc.loadingForEcom = true; scLoadChecks().then(() => { scOverlay(_ecomCatalog); if ($('#ecom-view').classList.contains('active')) renderEcom(); }); }
     const aisleView = !!_aisleCfg;
     if (cat.produce && !_editData) await fetchEditData();   // produce families need the weighed flags
     else fetchEditData();     // weighed flags for per-kg prices (non-blocking)
@@ -16027,7 +16092,7 @@
       const yr = r.rev >= 1000 ? '$' + (r.rev / 1000).toFixed(r.rev >= 10000 ? 0 : 1) + 'k/yr' : '$' + Math.round(r.rev || 0) + '/yr';
       const quiet = r.oos ? null : (r.noSales30d ? ['warn', 'no sales 1 mo'] : r.noSales14d ? ['dim', 'no sales 14 d'] : null);
       const tags = [
-        r.oos ? '<span class="ex-tag out">OUT</span>' : '',
+        r.oos ? '<span class="ex-tag out">OUT</span>' : (() => { const lf = ecomLowLeft(r.code); return lf ? `<span class="ex-tag low">LOW · ~${scQty(r.code, Math.max(0, lf.left))}</span>` : ''; })(),
         r.featured ? '<span class="ex-tag star">★ FEATURED</span>' : '',
         r.max ? `<span class="ex-tag">MAX ${r.max}/ORDER</span>` : '',
         !r.sizeText ? '<span class="ex-tag warn">NO SIZE</span>' : '',
