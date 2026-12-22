@@ -2642,7 +2642,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v352</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v353</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3286,7 +3286,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v352</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v353</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12614,7 +12614,7 @@
     if (act === 'use_hold') p.pos = Object.assign({ src: 'pos' }, extra.hold);
     if (act === 'manual_total') p.pos = { total: extra.total, src: 'manual' };
     if (act === 'delivered' && extra && extra.pod) p.pod = extra.pod;
-    if (act === 'paid') p.deliver_on = orPaidDeliveryDay(new Date());
+    if (act === 'paid') p.deliver_on = orPaidDeliveryDay(new Date(), o);
     // several steps before the PC catches up: keep what the earlier ones knew (the chosen total)
     const prev = pend[o.id];
     if (prev && raw && orPendingLive(raw, prev) && (prev.over || orRank(prev.status) < orRank(prev.base))) p.over = prev.over || prev.base;
@@ -12802,11 +12802,11 @@
   const orDayFr = (d) => d.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
   // paid by noon on a delivery day (Mon–Fri) → goes out that afternoon (the van never leaves after 2 pm); later → next delivery day
   const OR_PAY_CUTOFF = 12;
-  function orPaidDeliveryDay(now) {
-    const d = (now.getDay() >= 1 && now.getDay() <= 5 && now.getHours() < OR_PAY_CUTOFF) ? now : orNextDay(now);
+  function orPaidDeliveryDay(now, o) {
+    const d = (now.getDay() >= 1 && now.getDay() <= 5 && now.getHours() < OR_PAY_CUTOFF && !orNoDel(now, o)) ? now : orNextDay(now, o);
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   }
-  function orNextDay(d) { const n = new Date(d); n.setDate(n.getDate() + 1); while (n.getDay() === 0 || n.getDay() === 6) n.setDate(n.getDate() + 1); return n; }
+  function orNextDay(d, o) { const n = new Date(d); n.setDate(n.getDate() + 1); while (n.getDay() === 0 || n.getDay() === 6 || orNoDel(n, o)) n.setDate(n.getDate() + 1); return n; }
   function orDay(iso) {
     if (!iso) return '';
     const d = new Date(iso + (iso.length === 10 ? 'T12:00:00' : ''));
@@ -12910,9 +12910,13 @@
 
   // When a payment received now gets delivered. Within 10 km: paid by noon on a weekday → today, else the
   // next weekday. 10–20 km: only on that area's day (South Tue, North Wed, East Thu, West Fri).
+  // days with NO deliveries (holiday rush): new orders go to the next delivery day after them
+  // (only for orders placed after the pause was announced -- orders already placed are still delivered on those days)
+  const OR_NO_DELIVERY = ['2026-12-23', '2026-12-24', '2026-12-30', '2026-12-31'], OR_PAUSE_FROM = '2026-12-22T20:20:00Z';
+  function orNoDel(d, o) { return !!(o && String(o.created || '') >= OR_PAUSE_FROM) && OR_NO_DELIVERY.includes(new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)); }
   function orPayDays(o) {
     const now = new Date(), wd = { S: 2, N: 3, E: 4, W: 5 }[o.zone];
-    const ok = (d) => wd ? d.getDay() === wd : (d.getDay() >= 1 && d.getDay() <= 5);
+    const ok = (d) => !orNoDel(d, o) && (wd ? d.getDay() === wd : (d.getDay() >= 1 && d.getDay() <= 5));
     const next = (d) => { const n = new Date(d); do { n.setDate(n.getDate() + 1); } while (!ok(n)); return n; };
     const today = ok(now) && now.getHours() < 12;
     const first = today ? now : next(now);
@@ -12932,7 +12936,7 @@
     const miss = sp.missing.map(it => it.t).join(', ');
     const extra = sp.extra.map(nm).join(', ');
     const subs = sp.pairs.map(pr => `• ${pr.from.t} → ${nm(pr.to)}`);
-    const nd = orNextDay(new Date());
+    const nd = orNextDay(new Date(), o);
     const day = nd.toLocaleDateString({ fr: 'fr-CA', en: 'en-CA', uk: 'uk-UA', ru: 'ru-RU' }[lg], { weekday: 'long', month: 'long', day: 'numeric' });
     const W = {
       fr: { hi: `Bonjour ${first}, ici Marché Décarie.`, ready: `Votre commande ${name} est prête. Voici votre facture :`, fixd: `Voici votre facture corrigée pour la commande ${name} (elle remplace la précédente) :`, total: `TOTAL (taxes incluses) : ${tot}`,
@@ -14634,7 +14638,7 @@
           <button class="or-link" data-a="on_hold">Wrong total? Pick the held sale again</button>`; break;
       case 'payment_requested':
         if (orDoor(o)) {
-          act = `<div class="or-total">${orMoney(o.pos && o.pos.total)}<span>total sent · paid at the door (debit/credit) · deliver ${orDay(o.deliver_on || orNextDay(new Date()).toISOString().slice(0, 10))}</span></div>
+          act = `<div class="or-total">${orMoney(o.pos && o.pos.total)}<span>total sent · paid at the door (debit/credit) · deliver ${orDay(o.deliver_on || orNextDay(new Date(), o).toISOString().slice(0, 10))}</span></div>
           <a class="or-big" id="or-sms-route" href="${orSmsLink(o, orMsg(o, 'route'))}">🚚 OUT FOR DELIVERY · TEXT ${escapeHtml((o.first || 'CUSTOMER').toUpperCase())}</a>
           <a class="or-link" href="${orSmsLink(o, orMsg(o, 'total'))}">Send the bill again</a>
           <button class="or-link" data-a="on_hold" data-fix="1">Fixed the sale at the register? Pick the corrected held sale</button>`; break;
