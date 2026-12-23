@@ -31,7 +31,8 @@
    "ph": {},
    "name": "Chumak Huile de Tournesol Non-Raffiné 900ml MA: 2026/10/23",
    "lock": false,
-   "pos": {}
+   "pos": {},
+   "hide": true
   },
   "0482017460008": {},
   "0460178000539": {},
@@ -49,7 +50,7 @@
    "sz": {
     "post": {
      "w": 3,
-     "h": 4
+     "h": 3
     },
     "tv": {
      "w": 2,
@@ -58,7 +59,8 @@
    },
    "name": "Ilios Sprats Fumés 160g",
    "ph": {},
-   "hide": false
+   "hide": false,
+   "lock": false
   },
   "0482310581423": {},
   "0762220222443": {},
@@ -92,7 +94,7 @@
    "sz": {
     "post": {
      "w": 3,
-     "h": 4
+     "h": 3
     },
     "tv": {
      "w": 2,
@@ -100,7 +102,8 @@
     }
    },
    "ph": {},
-   "hide": false
+   "hide": false,
+   "lock": false
   },
   "0005691020112": {
    "hide": true
@@ -205,12 +208,13 @@
   "0020233000000": {
    "sz": {
     "post": {
-     "w": 2,
-     "h": 3
+     "w": 3,
+     "h": 2
     }
    },
    "hide": false,
-   "lock": false
+   "lock": false,
+   "ph": {}
   },
   "0023982500000": {
    "sz": {
@@ -607,7 +611,7 @@
    "sz": {
     "post": {
      "w": 2,
-     "h": 3
+     "h": 4
     }
    },
    "hide": false,
@@ -629,10 +633,11 @@
    "sz": {
     "post": {
      "w": 2,
-     "h": 2
+     "h": 3
     }
    },
-   "lock": false
+   "lock": false,
+   "hide": null
   },
   "0482310540044": {
    "sz": {
@@ -641,7 +646,8 @@
      "h": 3
     }
    },
-   "lock": false
+   "lock": false,
+   "hide": true
   }
  },
  "groups": [
@@ -746,18 +752,34 @@
    "sz": {
     "post": {
      "w": 2,
-     "h": 3
+     "h": 4
     },
     "tv": {
      "w": 4,
      "h": 3
     }
    },
-   "ph": {},
+   "ph": {
+    "post": {
+     "0762220222446_1789775434688.webp": {
+      "s": 1.09
+     },
+     "0762220222437_1789775515227.webp": {
+      "s": 1.09
+     },
+     "0762220222443_1789775741450.webp": {
+      "s": 1.09
+     },
+     "0762220226794_1789775689527.webp": {
+      "s": 1.09
+     }
+    }
+   },
    "pick": [
     "0762220222446",
     "0762220222437",
-    "0762220222443"
+    "0762220222443",
+    "0762220226794"
    ],
    "note": "5 saveurs disponibles",
    "hide": false,
@@ -1020,12 +1042,13 @@
    "sz": {
     "post": {
      "w": 4,
-     "h": 2
+     "h": 3
     }
    },
    "ph": {},
    "name": "Korjushka, Sudak",
-   "lock": false
+   "lock": false,
+   "hide": null
   },
   {
    "id": "gmw2hrcve",
@@ -1136,7 +1159,8 @@
      "h": 3
     }
    },
-   "lock": false
+   "lock": false,
+   "hide": null
   },
   {
    "id": "gmwhalva25",
@@ -1153,7 +1177,8 @@
    },
    "hero": null,
    "ph": {},
-   "lock": false
+   "lock": false,
+   "hide": null
   },
   {
    "id": "gmwcheese25",
@@ -1163,14 +1188,15 @@
    ],
    "sz": {
     "post": {
-     "w": 2,
-     "h": 3
+     "w": 3,
+     "h": 2
     }
    },
    "hero": null,
    "ph": {},
    "name": "Fromage Emmental et Maasdam",
-   "lock": false
+   "lock": false,
+   "hide": null
   },
   {
    "id": "gxmas2612",
@@ -1205,7 +1231,8 @@
     "0482310582091": "Coffret ABK n° 2",
     "0062869366997": "Calendrier de l'Avent"
    },
-   "lock": false
+   "lock": false,
+   "hide": null
   },
   {
    "id": "gmx6jc558",
@@ -1262,7 +1289,8 @@
      "h": 2
     }
    },
-   "lock": false
+   "lock": false,
+   "hide": null
   },
   {
    "id": "gmxqoqq6h",
@@ -1276,7 +1304,8 @@
      "h": 3
     }
    },
-   "lock": false
+   "lock": false,
+   "hide": null
   },
   {
    "id": "gmxqp6ga6",
@@ -1301,11 +1330,12 @@
    "sz": {
     "post": {
      "w": 2,
-     "h": 3
+     "h": 4
     }
    },
    "ph": {},
-   "lock": false
+   "lock": false,
+   "hide": null
   },
   {
    "id": "gkonti1217",
@@ -1323,23 +1353,8 @@
    "hero": null,
    "ph": {},
    "name": "Konti Bonjour 29 g",
-   "lock": false
-  },
-  {
-   "id": "gilios1224",
-   "codes": [
-    "0075148867224",
-    "0075148867226"
-   ],
-   "name": "Ilios sprats fumés et foie de morue",
-   "sz": {
-    "post": {
-     "w": 4,
-     "h": 3
-    }
-   },
-   "ph": {},
-   "lock": false
+   "lock": false,
+   "hide": null
   }
  ],
  "weekOrder": {
@@ -1581,12 +1596,10 @@
    "0023980300000",
    "0023982600000",
    "0020233000000",
-   "0023981700000",
-   "0426000724021",
    "0023880300000",
    "0020141700000",
    "0020142000000",
-   "0000000011013",
+   "0023981700000",
    "0482308860870",
    "0482308860864",
    "0482308860873",
@@ -1608,10 +1621,12 @@
    "0482310540858",
    "0482310540882",
    "0482310540856",
-   "0482310540044",
-   "0482007857605",
    "0083839600051",
    "0083839600966",
+   "0426000724021",
+   "0000000011013",
+   "0482310540044",
+   "0482007857605",
    "0482310581815",
    "0482310581423",
    "0482310581813",
@@ -6809,12 +6824,10 @@
     "0023980300000",
     "0023982600000",
     "0020233000000",
-    "0023981700000",
-    "0426000724021",
     "0023880300000",
     "0020141700000",
     "0020142000000",
-    "0000000011013",
+    "0023981700000",
     "0482308860870",
     "0482308860864",
     "0482308860873",
@@ -6836,10 +6849,12 @@
     "0482310540858",
     "0482310540882",
     "0482310540856",
-    "0482310540044",
-    "0482007857605",
     "0083839600051",
     "0083839600966",
+    "0426000724021",
+    "0000000011013",
+    "0482310540044",
+    "0482007857605",
     "0482310581815",
     "0482310581423",
     "0482310581813",
@@ -6894,7 +6909,8 @@
      "ph": {},
      "name": "Chumak Huile de Tournesol Non-Raffiné 900ml MA: 2026/10/23",
      "lock": false,
-     "pos": {}
+     "pos": {},
+     "hide": true
     },
     "0482017460008": {},
     "0460178000539": {},
@@ -6912,7 +6928,7 @@
      "sz": {
       "post": {
        "w": 3,
-       "h": 4
+       "h": 3
       },
       "tv": {
        "w": 2,
@@ -6921,7 +6937,8 @@
      },
      "name": "Ilios Sprats Fumés 160g",
      "ph": {},
-     "hide": false
+     "hide": false,
+     "lock": false
     },
     "0482310581423": {},
     "0762220222443": {},
@@ -6955,7 +6972,7 @@
      "sz": {
       "post": {
        "w": 3,
-       "h": 4
+       "h": 3
       },
       "tv": {
        "w": 2,
@@ -6963,7 +6980,8 @@
       }
      },
      "ph": {},
-     "hide": false
+     "hide": false,
+     "lock": false
     },
     "0005691020112": {
      "hide": true
@@ -7068,12 +7086,13 @@
     "0020233000000": {
      "sz": {
       "post": {
-       "w": 2,
-       "h": 3
+       "w": 3,
+       "h": 2
       }
      },
      "hide": false,
-     "lock": false
+     "lock": false,
+     "ph": {}
     },
     "0023982500000": {
      "sz": {
@@ -7470,7 +7489,7 @@
      "sz": {
       "post": {
        "w": 2,
-       "h": 3
+       "h": 4
       }
      },
      "hide": false,
@@ -7492,10 +7511,11 @@
      "sz": {
       "post": {
        "w": 2,
-       "h": 2
+       "h": 3
       }
      },
-     "lock": false
+     "lock": false,
+     "hide": null
     },
     "0482310540044": {
      "sz": {
@@ -7504,7 +7524,8 @@
        "h": 3
       }
      },
-     "lock": false
+     "lock": false,
+     "hide": true
     }
    },
    "groups": [
@@ -7609,18 +7630,34 @@
      "sz": {
       "post": {
        "w": 2,
-       "h": 3
+       "h": 4
       },
       "tv": {
        "w": 4,
        "h": 3
       }
      },
-     "ph": {},
+     "ph": {
+      "post": {
+       "0762220222446_1789775434688.webp": {
+        "s": 1.09
+       },
+       "0762220222437_1789775515227.webp": {
+        "s": 1.09
+       },
+       "0762220222443_1789775741450.webp": {
+        "s": 1.09
+       },
+       "0762220226794_1789775689527.webp": {
+        "s": 1.09
+       }
+      }
+     },
      "pick": [
       "0762220222446",
       "0762220222437",
-      "0762220222443"
+      "0762220222443",
+      "0762220226794"
      ],
      "note": "5 saveurs disponibles",
      "hide": false,
@@ -7883,12 +7920,13 @@
      "sz": {
       "post": {
        "w": 4,
-       "h": 2
+       "h": 3
       }
      },
      "ph": {},
      "name": "Korjushka, Sudak",
-     "lock": false
+     "lock": false,
+     "hide": null
     },
     {
      "id": "gmw2hrcve",
@@ -7999,7 +8037,8 @@
        "h": 3
       }
      },
-     "lock": false
+     "lock": false,
+     "hide": null
     },
     {
      "id": "gmwhalva25",
@@ -8016,7 +8055,8 @@
      },
      "hero": null,
      "ph": {},
-     "lock": false
+     "lock": false,
+     "hide": null
     },
     {
      "id": "gmwcheese25",
@@ -8026,14 +8066,15 @@
      ],
      "sz": {
       "post": {
-       "w": 2,
-       "h": 3
+       "w": 3,
+       "h": 2
       }
      },
      "hero": null,
      "ph": {},
      "name": "Fromage Emmental et Maasdam",
-     "lock": false
+     "lock": false,
+     "hide": null
     },
     {
      "id": "gxmas2612",
@@ -8068,7 +8109,8 @@
       "0482310582091": "Coffret ABK n° 2",
       "0062869366997": "Calendrier de l'Avent"
      },
-     "lock": false
+     "lock": false,
+     "hide": null
     },
     {
      "id": "gmx6jc558",
@@ -8125,7 +8167,8 @@
        "h": 2
       }
      },
-     "lock": false
+     "lock": false,
+     "hide": null
     },
     {
      "id": "gmxqoqq6h",
@@ -8139,7 +8182,8 @@
        "h": 3
       }
      },
-     "lock": false
+     "lock": false,
+     "hide": null
     },
     {
      "id": "gmxqp6ga6",
@@ -8164,11 +8208,12 @@
      "sz": {
       "post": {
        "w": 2,
-       "h": 3
+       "h": 4
       }
      },
      "ph": {},
-     "lock": false
+     "lock": false,
+     "hide": null
     },
     {
      "id": "gkonti1217",
@@ -8186,23 +8231,8 @@
      "hero": null,
      "ph": {},
      "name": "Konti Bonjour 29 g",
-     "lock": false
-    },
-    {
-     "id": "gilios1224",
-     "codes": [
-      "0075148867224",
-      "0075148867226"
-     ],
-     "name": "Ilios sprats fumés et foie de morue",
-     "sz": {
-      "post": {
-       "w": 4,
-       "h": 3
-      }
-     },
-     "ph": {},
-     "lock": false
+     "lock": false,
+     "hide": null
     }
    ],
    "onePage": {
@@ -8214,7 +8244,7 @@
     "img": "images/flyer/holiday-table.jpg",
     "title": "Tout pour votre table des fêtes",
     "sub": "",
-    "frac": 0.625
+    "frac": 0.5
    }
   }
  },
@@ -8222,6 +8252,6 @@
   "img": "images/flyer/holiday-table.jpg",
   "title": "Tout pour votre table des fêtes",
   "sub": "",
-  "frac": 0.625
+  "frac": 0.5
  }
 }
