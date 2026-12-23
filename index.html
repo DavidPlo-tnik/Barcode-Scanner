@@ -2642,7 +2642,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v354</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v355</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3286,7 +3286,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v354</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v355</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -7493,6 +7493,11 @@
     const cw = (W - M * 2 - GAP * (cols - 1)) / cols;
     const ch = rows ? (bodyBot - bodyTop - GAP * (rows - 1)) / rows : 0;
     if (bR) { await flDrawBanner(ctx, M, bodyTop, W - M * 2, ch * bR + GAP * (bR - 1), T); place = place.map(pl => pl && Object.assign({}, pl, { r: pl.r + bR })); }
+    // fine tuning: a box can give / take part of a row (cfg.adj[fmt] = {t, b, w, h}: top / bottom edge moved by
+    // t / b rows). Only while the box still has the size it was tuned at, and never if two boxes would touch.
+    const adjOf = (i) => { const pl = place[i], a = !uni && pl && units[i].u.cfg.adj && units[i].u.cfg.adj[fmtKey]; return a && a.w === pl.w && a.h === pl.h ? a : null; };
+    const span = units.map((_, i) => { const pl = place[i], a = adjOf(i) || {}; return pl && { x0: pl.c, x1: pl.c + pl.w, y0: pl.r + (a.t || 0), y1: pl.r + pl.h + (a.b || 0) }; });
+    const adjOk = !span.some((p, i) => p && (p.y0 < bR || p.y1 > rows || span.some((q, j) => q && j > i && p.x0 < q.x1 && q.x0 < p.x1 && p.y0 < q.y1 - 1e-6 && q.y0 < p.y1 - 1e-6)));
     const boxes = [];
     // ONE size for price tags / badges / names across the flyer, so small boxes stay readable
     // and big boxes don't get giant tags (grows only a little with box size)
@@ -7504,6 +7509,8 @@
       const pl = place[i];
       let x = M + pl.c * (cw + GAP), y = bodyTop + pl.r * (ch + GAP);
       let w = cw * pl.w + GAP * (pl.w - 1), h = ch * pl.h + GAP * (pl.h - 1);
+      const ad = adjOk && adjOf(i);
+      if (ad) { const t = (ad.t || 0) * (ch + GAP), b = (ad.b || 0) * (ch + GAP); y += t; h += b - t; }
       const lk = units[i].lockPos;
       if (lk && lk.pw && lk.cols !== cols) {               // locked box on a different grid: exact locked size, centred in its cells
         const w2 = Math.min(w, lk.pw), h2 = Math.min(h, lk.ph);
