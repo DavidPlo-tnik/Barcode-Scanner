@@ -6536,7 +6536,13 @@
    "fr": "Chumak huile de tournesol non raffinée",
    "en": "Chumak unrefined sunflower oil",
    "uk": "Чумак олія соняшникова нерафінована",
-   "ru": "Чумак масло подсолнечное нерафинированное"
+   "ru": "Чумак масло подсолнечное нерафинированное",
+   "desc": {
+    "fr": "<p><strong>Date dépassée :</strong> meilleur avant le 23 octobre 2026.</p>",
+    "en": "<p><strong>Past its date:</strong> best before October 23, 2026.</p>",
+    "uk": "<p><strong>Термін минув:</strong> найкраще до 23 жовтня 2026 р.</p>",
+    "ru": "<p><strong>Срок истёк:</strong> годен до 23 октября 2026 г.</p>"
+   }
   },
   "pos-0482008841521": {
    "src": "MORSKI SELAIRE SECHE SALÉ (POLOSATIK) 45GR",
