@@ -2642,7 +2642,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v357</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v358</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3286,7 +3286,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v357</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v358</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12078,6 +12078,7 @@
       <div class="list-detail-actions">
         ${ro ? '' : '<button class="btn small" id="rename-list-btn">RENAME</button>'}
         ${ro ? '' : '<button class="btn small" id="print-list-btn">WORKLIST PDF</button>'}
+        <button class="btn small" id="print-cards-btn">🪪 CASHIER CARDS</button>
         <button class="btn small" id="print-labels-btn">${ro ? 'PRINT LABELS' : 'PRINT LABELS'}</button>
         <button class="btn small" id="merge-list-btn">⧉ MERGE</button>
         ${ro ? `<button class="btn small" id="batch-done-btn">${batchIsDone(list.id) ? 'UNDO ✓' : '✓ FAIT'}</button>`
@@ -12148,6 +12149,7 @@
       }
     });
     $('#print-list-btn')?.addEventListener('click', () => printWorklistPdf(list));
+    $('#print-cards-btn')?.addEventListener('click', () => printCashierCards(list).catch(e => { console.error(e); showToast('CARDS FAILED: ' + e.message, true); }));
     $('#print-labels-btn')?.addEventListener('click', () => printLabels(list));
     $('#merge-list-btn')?.addEventListener('click', () => openMergePicker(list));
     $('#batch-done-btn')?.addEventListener('click', () => {
@@ -12204,16 +12206,26 @@
     return /^\d+$/.test(code) && code.length >= 4;
   }
 
+  // The barcode as printed on the package, from a POS code (any zero padding, check digit missing):
+  //   7 digits -> EAN-8 · 8 to 11 digits -> UPC-A · 12 digits -> EAN-13 · null = no package barcode
+  //   (scale PLU, short cashier code: typed or weighed, never scanned from a package)
+  function retailBarcode(code) {
+    const raw = String(code || '').trim();
+    if (!/^\d+$/.test(raw) || /^0*2\d{5}0{5}$/.test(raw)) return null;
+    const n = raw.replace(/^0+/, '');
+    if (n.length === 12) return { type: 'EAN13', value: n + ean13CheckDigit(n) };
+    if (n.length >= 8 && n.length <= 11) { const b = n.padStart(11, '0'); return { type: 'UPC', value: b + upcACheckDigit(b) }; }
+    if (n.length === 7) return { type: 'EAN8', value: n + ean13CheckDigit(n.padStart(12, '0')) };
+    return null;
+  }
+
   // Returns { value, format, isScale } for the ORIGINAL printed barcode
   // (check digit restored) so any worklist/label shows what the POS scanner
   // will actually read off the package, not the truncated POS-stored code.
   function originalBarcode(code) {
-    const isScaleCode = /^2\d{10,12}$/.test(code) && /^2\d{5}0+$/.test(code);
-    if (isScaleCode) return { value: code, format: 'CODE128B', isScale: true };
-    if (/^\d{11}$/.test(code)) return { value: code + upcACheckDigit(code), format: 'UPC',   isScale: false };
-    if (/^\d{12}$/.test(code)) return { value: code + ean13CheckDigit(code), format: 'EAN13', isScale: false };
-    if (/^\d{13}$/.test(code)) return { value: code, format: 'EAN13', isScale: false };
-    if (/^\d{8}$/.test(code))  return { value: code, format: 'EAN8',  isScale: false };
+    if (/^0*2\d{5}0{5}$/.test(code)) return { value: code, format: 'CODE128B', isScale: true };
+    const rb = retailBarcode(code);
+    if (rb) return { value: rb.value, format: rb.type, isScale: false };
     return { value: code, format: 'CODE128B', isScale: false };
   }
 
@@ -12233,31 +12245,7 @@
       console.warn('JsBarcode not loaded');
       return false;
     }
-    // Detect scale-format codes: starts with '2', and the "weight/price" portion
-    // (positions 6+) is all zeros — meaning it's an in-store code, not a real UPC.
-    const isScaleCode = /^2\d{10,12}$/.test(code) && /^2\d{5}0+$/.test(code);
-
-    let format = 'CODE128B';
-    let value = code;
-
-    if (!isScaleCode) {
-      if (/^\d{11}$/.test(code)) {
-        // 11-digit POS code → reconstruct UPC-A
-        value = code + upcACheckDigit(code).toString();
-        format = 'UPC';
-      } else if (/^\d{12}$/.test(code)) {
-        // 12-digit POS code → reconstruct EAN-13
-        value = code + ean13CheckDigit(code).toString();
-        format = 'EAN13';
-      } else if (/^\d{13}$/.test(code)) {
-        // Already full EAN-13
-        value = code;
-        format = 'EAN13';
-      } else if (/^\d{8}$/.test(code)) {
-        value = code;
-        format = 'EAN8';
-      }
-    }
+    const rb = retailBarcode(code), format = rb ? rb.type : 'CODE128B', value = rb ? rb.value : code;
 
     try {
       JsBarcode(svg, value, {
@@ -17053,6 +17041,97 @@
     showToast('WORKSHEET PDF CREATED');
   }
 
+  // ── Retail barcode (UPC-A / EAN-13 / EAN-8) drawn like on a package: long guard bars, digits below,
+  //    small first/last digit outside. Centred in the box x,y,w,h (mm). ──
+  const EAN_L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+  const EAN_PAR = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+  function drawRetailBarcode(doc, rb, x, y, w, h) {
+    const R = (d) => EAN_L[d].replace(/./g, b => b === '1' ? '0' : '1'), G = (d) => R(d).split('').reverse().join('');
+    const ean8 = rb.type === 'EAN8', upc = rb.type === 'UPC', v = ean8 ? rb.value : rb.value.padStart(13, '0');
+    const left = ean8 ? v.slice(0, 4) : v.slice(1, 7), right = ean8 ? v.slice(4) : v.slice(7), par = ean8 ? 'LLLL' : EAN_PAR[+v[0]];
+    const bits = '101' + left.split('').map((d, i) => par[i] === 'G' ? G(+d) : EAN_L[+d]).join('') + '01010' + right.split('').map(d => R(+d)).join('') + '101';
+    const N = bits.length, half = left.length * 7, qL = ean8 ? 7 : 11, qR = ean8 ? 7 : upc ? 11 : 7;   // quiet zones the scanner needs
+    const m = Math.min(w / (N + qL + qR), .45), x0 = x + (w - m * (N + qL + qR)) / 2 + m * qL;
+    const fs = m * 8.6 / .3528, th = m * 7.6, barH = h - th, long = barH + m * 4.5;
+    doc.setFillColor(255); doc.rect(x0 - m * qL, y, m * (N + qL + qR), h, 'F');
+    doc.setFillColor(0);
+    for (let i = 0; i < N;) {
+      if (bits[i] !== '1') { i++; continue; }
+      let k = i; while (bits[k] === '1') k++;
+      const guard = i < 3 || i >= N - 3 || (i >= 3 + half && i < 8 + half) || (upc && (i < 10 || i >= N - 10));   // UPC-A: first/last digit bars are long too
+      doc.rect(x0 + i * m, y, (k - i) * m, guard ? long : barH, 'F'); i = k;
+    }
+    doc.setTextColor(0); doc.setFont('helvetica', 'normal');
+    const base = y + h - m * .4, put = (str, a, b) => { const cw = (b - a) / str.length; doc.setFontSize(fs); str.split('').forEach((c, i) => doc.text(c, x0 + (a + cw * (i + .5)) * m, base, { align: 'center' })); };
+    if (ean8) { put(left, 4, 3 + half); put(right, 8 + half, N - 4); return; }
+    put(upc ? left.slice(1) : left, upc ? 11 : 4, 3 + half); put(upc ? right.slice(0, 5) : right, 8 + half, upc ? N - 11 : N - 4);
+    doc.setFontSize(fs * .72);
+    doc.text(upc ? left[0] : v[0], x0 - m * 5.5, base, { align: 'center' });
+    if (upc) doc.text(right[5], x0 + (N + 5.5) * m, base, { align: 'center' });
+  }
+  // a product's barcode if it has one; scale items / short codes: the number to type, big
+  function drawCodeFor(doc, code, x, y, w, h) {
+    const rb = retailBarcode(code); if (rb) { drawRetailBarcode(doc, rb, x, y, w, h); return true; }
+    const plu = scalePluFromCode(resolveCode(code)), n = String(plu || code).replace(/^0+/, '');
+    doc.setTextColor(0); doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+    doc.text(plu ? 'À PESER · PLU BALANCE' : 'CODE À TAPER', x + w / 2, y + h * .24, { align: 'center' });
+    doc.setFont('helvetica', 'bold'); let fs = Math.min(34, h * 1.7); doc.setFontSize(fs);
+    while (fs > 9 && doc.getTextWidth(n) > w * .94) doc.setFontSize(--fs);
+    doc.text(n, x + w / 2, y + h * .5 + fs * .3528 * .5, { align: 'center' });
+    return false;
+  }
+
+  // ── Cashier cards: business-card size (10 per page), sorted A-Z, photo + name + real barcode, for
+  //    products whose own barcode scans badly. No price on them, so they never go out of date. ──
+  async function printCashierCards(list) {
+    showToast('MAKING THE CARDS…');
+    try { if (!_ecomCatalog) await fetchEcomCatalog(); } catch (e) {}
+    const cat = (_ecomCatalog && _ecomCatalog.items) || {}, seen = new Set();
+    const rows = list.items.map(raw => {
+      const code = resolveCode(raw), p = DATA.products[code];
+      if (!p || !p[0] || seen.has(code)) return null; seen.add(code);
+      const ph = ((cat[code] || {}).photos || [])[0];
+      return { code, name: flyerNiceName(p[0]).trim(), size: flyerNiceSize(productSizeText(code) || '') || '', ph };
+    }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    if (!rows.length) { showToast('LIST EMPTY', true); return; }
+    const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'letter' });
+    const CW = 88.9, CH = 50.8, X0 = (215.9 - CW * 2) / 2, Y0 = (279.4 - CH * 5) / 2;
+    const COL = [[200, 32, 47], [22, 101, 70], [28, 78, 150], [196, 98, 16], [110, 50, 140], [0, 118, 128]];
+    let noPh = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i], k = i % 10;
+      if (i && !k) doc.addPage('letter');
+      const x = X0 + (k % 2) * CW, y = Y0 + Math.floor(k / 2) * CH;
+      const L = (r.name.normalize('NFD').match(/[A-Za-z0-9]/) || ['#'])[0].toUpperCase(), c = COL[L.charCodeAt(0) % COL.length];
+      // coloured name band: same letter = same colour
+      doc.setFillColor(c[0], c[1], c[2]); doc.rect(x + 1.2, y + 1.2, CW - 2.4, 14, 'F');
+      doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(26); doc.text(L, x + 7.2, y + 11.4, { align: 'center' });
+      const nw = CW - 2.4 - 14.5; let fs = 14, ls;
+      for (;; fs -= .5) { doc.setFontSize(fs); ls = doc.splitTextToSize(r.name, nw); if (ls.length <= (fs > 12.5 ? 1 : 2) || fs <= 8) break; }
+      ls = ls.slice(0, 2); const lh = fs * .3528 * 1.12;
+      ls.forEach((t, j) => doc.text(t, x + 13.2, y + 8.2 - (ls.length - 1) * lh / 2 + fs * .3528 * .36 + j * lh));
+      // photo
+      let ok = false; const pw = 33, pH = 32.5, px = x + 2, py = y + 16.6;
+      if (r.ph) {
+        const t = await flyerImg(photoSrc(r.ph));
+        if (t) try {
+          const cv = document.createElement('canvas'), s = Math.min(560 / Math.max(t.sw, t.sh), 1);
+          cv.width = Math.round(t.sw * s); cv.height = Math.round(t.sh * s); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(t.img, t.sx, t.sy, t.sw, t.sh, 0, 0, cv.width, cv.height);
+          const q = Math.min(pw / t.sw, pH / t.sh), iw = t.sw * q, ih = t.sh * q;
+          doc.addImage(cv.toDataURL('image/jpeg', .88), 'JPEG', px + (pw - iw) / 2, py + (pH - ih) / 2, iw, ih); ok = true;
+        } catch (e) { console.warn('card photo', e); }
+      }
+      if (!ok) { noPh++; doc.setDrawColor(205); doc.setLineWidth(.25); doc.rect(px + 1.5, py + 1.5, pw - 3, pH - 3); doc.setTextColor(170); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text('sans photo', px + pw / 2, py + pH / 2, { align: 'center' }); }
+      // size + barcode
+      const bx = x + 36.5, bw = CW - 36.5 - 2;
+      if (r.size) { doc.setTextColor(60); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(String(r.size), bx + bw / 2, y + 20, { align: 'center' }); }
+      drawCodeFor(doc, r.code, bx, y + 22, bw, 26.3);
+      doc.setDrawColor(190); doc.setLineWidth(.15); doc.setLineDashPattern([1.2, 1.2], 0); doc.rect(x, y, CW, CH); doc.setLineDashPattern([], 0);   // cut line
+    }
+    doc.save(`cashier_cards_${(list.name || 'liste').replace(/[^a-z0-9-]/gi, '_').slice(0, 40)}.pdf`);
+    showToast(`${rows.length} CARDS READY` + (noPh ? ` · ${noPh} WITHOUT PHOTO` : ''));
+  }
+
   // ── Printable price-change worklist: scannable barcode + current → new price,
   //    so changes can be keyed into the POS by hand. ──
   function printWorklistPdf(list) {
@@ -17087,9 +17166,7 @@
       const y = MT + 5 + onPage * rowH;
 
       // Barcode (scannable) on the left
-      try { drawBarcode128(doc, r.code, ML, y, 52, 13); } catch (e) {}
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(0);
-      doc.text(r.code, ML, y + 16);
+      drawCodeFor(doc, r.code, ML, y - 1.5, 50, 18.5);
 
       // Name + prices on the right
       const tx = ML + 58;
