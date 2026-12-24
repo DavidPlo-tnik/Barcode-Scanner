@@ -2642,7 +2642,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v356</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v357</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3286,7 +3286,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v356</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v357</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -7440,8 +7440,8 @@
     const pages = []; let cur = lockedOn(0);
     if (uni) {
       // holiday gift page (xmas group) gets a TV page of its own, full size
-      const bigs = all.filter(it => it.u.cfg.xmas).map(it => Object.assign({}, it, { fix: null, lockPos: null }));
-      const list = all.filter(it => !it.u.cfg.xmas).map(it => Object.assign({}, it, { fix: null, lockPos: null }));
+      const bigs = all.filter(it => it.u.cfg.xmas || it.u.cfg.lux).map(it => Object.assign({}, it, { fix: null, lockPos: null }));
+      const list = all.filter(it => !it.u.cfg.xmas && !it.u.cfg.lux).map(it => Object.assign({}, it, { fix: null, lockPos: null }));
       const nP = Math.max(1, Math.min(want, list.length));
       let k = 0;
       for (let pI = 0; pI < nP; pI++) { const take = Math.floor(list.length / nP) + (pI < list.length % nP ? 1 : 0); pages.push(list.slice(k, k + take)); k += take; }
@@ -7472,7 +7472,7 @@
     const units = pages[page] || [];
     let packed = uni ? null : flyerPack(units, cols);
     let place = uni ? [] : packed.place;
-    const bigPage = uni && units.length === 1 && units[0].u.cfg.xmas;
+    const bigPage = uni && units.length === 1 && (units[0].u.cfg.xmas || units[0].u.cfg.lux);
     if (bigPage) { cols = 2; uniR = 1; place = [{ r: 0, c: 0, w: 2, h: 1 }]; packed = { rows: 1, place }; }
     else if (uni) {
       cols = uniC * 2;                       // half-cells so a short last row can sit centred
@@ -7703,8 +7703,51 @@
     });
     return rects;
   }
+  // Black & gold showcase box (caviar): cfg.lux = { items: { code: { img, t, s } } } -- cut-out photo, gold name,
+  // white size line and the price tag for each product; side by side when wide, stacked when tall
+  async function flyerLuxCard(ctx, u, x, y, w, h, base, T, S) {
+    const L = u.cfg.lux.items || {}, U = Math.min(w, h), R = Math.round(U * .06), n = u.members.length, rects = [];
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = U * .06; ctx.shadowOffsetY = U * .02;
+    const bg = ctx.createRadialGradient(x + w * .5, y + h * .4, U * .1, x + w * .5, y + h * .5, Math.max(w, h) * .62);
+    bg.addColorStop(0, '#34312C'); bg.addColorStop(.55, '#191816'); bg.addColorStop(1, '#0B0B0A');
+    ctx.fillStyle = bg; flRound(ctx, x, y, w, h, R); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = '#E7C35A'; ctx.lineWidth = Math.max(3, U * .014); flRound(ctx, x + 2, y + 2, w - 4, h - 4, R); ctx.stroke();
+    ctx.strokeStyle = 'rgba(231,195,90,.55)'; ctx.lineWidth = Math.max(1, U * .005); flRound(ctx, x + U * .04, y + U * .04, w - U * .08, h - U * .08, R * .75); ctx.stroke(); ctx.restore();
+    const row = w / h > 1.5, cw = row ? (w - U * .1) / n : w - U * .1, chh = row ? h - U * .1 : (h - U * .1) / n;
+    for (let i = 0; i < n; i++) {
+      const m = u.members[i], c = L[m.code] || {}, cx = x + U * .05 + (row ? i * cw : 0), cy = y + U * .05 + (row ? 0 : i * chh);
+      if (i) {   // thin gold line between products
+        ctx.save(); ctx.strokeStyle = 'rgba(231,195,90,.45)'; ctx.lineWidth = Math.max(1, U * .006); ctx.beginPath();
+        if (row) { ctx.moveTo(cx, y + h * .16); ctx.lineTo(cx, y + h * .84); } else { ctx.moveTo(x + w * .1, cy); ctx.lineTo(x + w * .9, cy); }
+        ctx.stroke(); ctx.restore();
+      }
+      let im = c.img ? await flyerRawImg(c.img) : null, sx = 0, sy = 0, sw = im && im.width, sh = im && im.height;
+      if (!im) { const t = await flyerImg(photoSrc(m.photos[0])); if (t) { im = t.img; sx = t.sx; sy = t.sy; sw = t.sw; sh = t.sh; } }
+      const pw = cw * .53, pH = chh * (c.z || .84);
+      if (im) {
+        const k = Math.min(pw / sw, pH / sh), iw = sw * k, ih = sh * k, ix = cx + cw * .025 + (pw - iw) / 2, iy = cy + (chh - ih) / 2;
+        ctx.save(); ctx.shadowColor = 'rgba(255,214,110,.35)'; ctx.shadowBlur = U * .09; ctx.drawImage(im, sx, sy, sw, sh, ix, iy, iw, ih); ctx.restore();
+        rects.push({ f: m.photos[0], x: ix, y: iy, w: iw, h: ih, ax: ix, ay: iy, aw: iw, ah: ih });
+      }
+      const tx = cx + cw * .575, tw = cw * .4, right = cx + cw * .975;
+      const lines = String(c.t || flyerNiceName(m.posName)).split('|');
+      let fs = Math.min(chh * .15, S.name * (chh > cw * .7 ? 3 : 1.5));
+      for (;;) { flFont(ctx, T.PRICE, fs); if (fs < 10 || lines.every(l => ctx.measureText(l.toUpperCase()).width <= tw)) break; fs -= .5; }
+      const ss = Math.max(S.name * .95, fs * .62), tagS = Math.min(S.tag * (chh > cw * .7 ? 2 : 1.02), chh * .3);
+      const total = lines.length * fs * 1.16 + ss * 1.35 + tagS * 1.4;
+      let ty = cy + (chh - total) / 2 + fs * .95;
+      const g = ctx.createLinearGradient(0, ty - fs, 0, ty + fs); g.addColorStop(0, '#FFF1B8'); g.addColorStop(.5, '#EBC766'); g.addColorStop(1, '#C8973A');
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = g; flFont(ctx, T.PRICE, fs);
+      lines.forEach(l => { ctx.fillText(l.toUpperCase(), tx, ty); ty += fs * 1.16; });
+      ctx.fillStyle = '#fff'; const sz = c.s || flyerNiceSize(m.size);
+      flFit(ctx, sz, tw, ss, T.SANS(800)); ctx.fillText(sz, tx, ty - fs * 1.16 + ss * 1.4);
+      flDrawTag(ctx, T, m, right, ty - fs * 1.16 + ss * 1.95, tagS, tw);
+    }
+    return rects;
+  }
   async function flyerCard(ctx, u, x, y, w, h, base, T, S, fmtKey) {
     if (u.cfg.xmas) return flyerXmasCard(ctx, u, x, y, w, h, base, T);
+    if (u.cfg.lux) return flyerLuxCard(ctx, u, x, y, w, h, base, T, S);
     const r0 = u.members[0];
     const P = Math.round(base * .06);
     const R = Math.round(base * .07);

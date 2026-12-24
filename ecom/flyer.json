@@ -1583,6 +1583,8 @@
    "0083213900126"
   ],
   "2026-12-24": [
+   "0023883100000",
+   "0023883200000",
    "0000000000100",
    "0482000019544",
    "0482000019326",
@@ -1723,6 +1725,12 @@
    "at": "2026-12-23"
   },
   "0762220226794": {
+   "at": "2026-12-23"
+  },
+  "0023883100000": {
+   "at": "2026-12-23"
+  },
+  "0023883200000": {
    "at": "2026-12-23"
   }
  },
@@ -6811,6 +6819,8 @@
   },
   "2026-12-24": {
    "codes": [
+    "0023883100000",
+    "0023883200000",
     "0000000000100",
     "0482000019544",
     "0482000019326",
@@ -7644,8 +7654,8 @@
      ],
      "sz": {
       "post": {
-       "w": 2,
-       "h": 4
+       "w": 3,
+       "h": 3
       },
       "tv": {
        "w": 4,
@@ -8236,8 +8246,8 @@
      "name": "Zhyvchyk boisson gazeuse 2 L, pomme et poire",
      "sz": {
       "post": {
-       "w": 2,
-       "h": 4
+       "w": 3,
+       "h": 3
       }
      },
      "ph": {},
@@ -8262,6 +8272,47 @@
      "name": "Konti Bonjour 29 g",
      "lock": false,
      "hide": null
+    },
+    {
+     "id": "gcaviar1224",
+     "codes": [
+      "0023883100000",
+      "0023883200000",
+      "0000000000100"
+     ],
+     "name": "Caviar noir Ossetra et caviar rouge",
+     "sz": {
+      "post": {
+       "w": 6,
+       "h": 2
+      },
+      "tv": {
+       "w": 4,
+       "h": 3
+      }
+     },
+     "ph": {},
+     "lux": {
+      "items": {
+       "0023883100000": {
+        "img": "images/flyer/caviar-noir-50.webp",
+        "t": "Caviar noir|Ossetra",
+        "s": "50 g",
+        "z": 0.72
+       },
+       "0023883200000": {
+        "img": "images/flyer/caviar-noir-100.webp",
+        "t": "Caviar noir|Ossetra",
+        "s": "100 g",
+        "z": 0.92
+       },
+       "0000000000100": {
+        "img": "images/flyer/caviar-rouge.webp",
+        "t": "Caviar de|saumon rouge",
+        "s": "1 kg (prod. 2025)"
+       }
+      }
+     }
     }
    ],
    "onePage": {
@@ -8273,7 +8324,7 @@
     "img": "images/flyer/holiday-table.jpg",
     "title": "Tout pour votre table des fêtes",
     "sub": "",
-    "frac": 0.5
+    "frac": 0.375
    }
   }
  },
