@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-24T14:50:31.243Z",
+ "updated": "2026-12-24T14:50:52.869Z",
  "items": {
   "0021010800000": {
    "added": "2026-09-06",
@@ -369,9 +369,7 @@
     "photo": false,
     "price": false
    },
-   "featured": true,
-   "oos": true,
-   "oosAt": "2026-12-12T02:03:31.484Z"
+   "featured": true
   },
   "0762220226794": {
    "added": "2026-09-06",
