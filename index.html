@@ -275,6 +275,9 @@
   .or-hold { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border-radius: 9px; padding: 10px; font-size: 14px; }
   .or-hold div { flex: 1; } .or-hold span { font-size: 11.5px; color: var(--text-dim); }
   .or-hold button { padding: 10px 12px; border-radius: 8px; border: none; background: var(--accent); color: #000; font-family: var(--font-display); font-size: 11px; font-weight: 800; }
+  .cr-f small { opacity: .7; } .cr-why { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .cr-why button { padding: 8px 11px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px; }
+  .cr-why button.on, .cr-items button.on { background: var(--accent); color: #000; font-weight: 700; }
+  .cr-items { max-height: 34vh; overflow: auto; margin: 6px 0 10px; border: 1px solid var(--border); border-radius: 10px; } .cr-items button { display: flex; width: 100%; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font-size: 14px; text-align: left; } .cr-items i { font-size: 11px; opacity: .7; }
   .or-manual { display: flex; gap: 8px; } .or-manual input { flex: 1; min-width: 0; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 16px; }
   .or-manual button { padding: 0 16px; border-radius: 8px; border: none; background: var(--accent); color: #000; font-weight: 800; }
   .or-ih { font-family: var(--font-display); font-size: 11px; letter-spacing: .12em; color: var(--text-dim); margin: 16px 0 8px; }
@@ -2642,7 +2645,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v358</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v359</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3286,7 +3289,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v358</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v359</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -12559,7 +12562,8 @@
     if (fwd) return orRank(o.status) < orRank(p.status) && o.status !== 'cancelled';   // PC is behind (or the copy is stale)
     return o.status === p.base;                                               // going back a step (pick the held sale again, reopen)
   }
-  function orApplyPending(o) {
+  function orApplyPending(o) { return crApplyTo(orApplyPending0(o)); }
+  function orApplyPending0(o) {
     const p = orPending()[o.id];
     if (!orPendingLive(o, p)) return o;
     return Object.assign({}, o, { status: p.status, pos: p.pos || o.pos, deliver_on: p.deliver_on || o.deliver_on, pod: p.pod || o.pod, _pending: true });
@@ -12601,7 +12605,7 @@
     if (!quiet || document.querySelector('#orders-view.active')) orRender();
     if (_or.data && (_or.reviews == null || Date.now() - (_or.revT || 0) > 120000)) {
       _or.revT = Date.now();
-      orLoadReviews().then(() => { const m = $('#or-modal'); if (m && m.classList.contains('open')) { try { orDetail(); } catch (e) {} } });
+      Promise.all([orLoadReviews(), crLoad()]).then(() => { try { crResend(); orRender(); } catch (e) { console.error('credit', e); } const m = $('#or-modal'); if (m && m.classList.contains('open')) { try { orDetail(); } catch (e) {} } });
     }
   }
 
@@ -12950,6 +12954,116 @@
       }
     }
   }
+  // ── Store credit ── a credit given on one order comes off the SAME customer's next online order (matched by
+  // phone or email). Kept in orders/credits.enc.json (locked like the orders). It is used as a part payment
+  // (action part_pay), so the bill text, the balance and the PC's e-Transfer matching all take it into account.
+  const OR_CREDITS = 'orders/credits.enc.json';
+  const CR_OPEN = ['new', 'preparing', 'on_hold', 'total_ready'];
+  const crWhy = { twice: 'Item charged twice', bad: 'Missing / damaged item', over: 'Paid too much', other: 'Goodwill' };
+  async function crLoad() {
+    try { const { json } = await ghGetJsonAndSha(OR_CREDITS); _or.credits = json ? await orDecrypt(json, orPass()) : { list: [] }; }
+    catch (e) { if (!_or.credits) _or.credits = null; _or.revT = 0; }
+  }
+  // change = (ledger) => value | false (nothing to save). Read fresh, change, write; a clash with another phone starts over.
+  async function crSave(change, msg) {
+    for (let k = 0; k < 6; k++) {
+      try {
+        const { json, sha } = await ghGetJsonAndSha(OR_CREDITS);
+        const L = json ? await orDecrypt(json, orPass()) : { list: [] }, r = change(L);
+        if (r === false) { _or.credits = L; return false; }
+        await ghPutFile(OR_CREDITS, btoa(JSON.stringify(await orEncrypt(L, orPass()))), msg, sha);
+        _or.credits = L; return r;
+      } catch (e) {
+        if (e.isConflict && k < 5) { await new Promise(res => setTimeout(res, 300 * (k + 1))); continue; }
+        showToast('Could not save the credit: ' + (e.message || e), true); return false;
+      }
+    }
+    return false;
+  }
+  const crRound = (n) => Math.round(n * 100) / 100;
+  function crLeft(c) {   // a use on an order that was cancelled goes back to the customer
+    if (c.void) return 0;
+    const gone = (id) => { const o = _or.data && _or.data.orders.find(x => x.id === id); return o && orApplyPending0(o).status === 'cancelled'; };
+    return crRound(c.amount - (c.uses || []).reduce((t, u) => t + (gone(u.o) ? 0 : u.a), 0));
+  }
+  function crFor(o, L) {   // this customer's credits with something left, from OTHER orders
+    const keys = orCustKeys(o), l = L || _or.credits; if (!l || !keys.length) return [];
+    return (l.list || []).filter(c => c.oid !== o.id && (c.k || []).some(k => keys.includes(k)) && crLeft(c) > 0.004);
+  }
+  const crAvail = (o) => crRound(crFor(o).reduce((t, c) => t + crLeft(c), 0));
+  const crUses = (oid) => ((_or.credits && _or.credits.list) || []).flatMap(c => (c.uses || []).filter(u => u.o === oid).map(u => ({ u, c })));
+  function crApplyTo(o) {   // show the credit on the order right away, and call it a credit once the PC has recorded it
+    const us = crUses(o.id); if (!us.length) return o;
+    const ps = (o.payments || []).slice();
+    us.forEach(({ u }) => { const i = ps.findIndex(x => x.at === u.at && Math.abs(x.amount - u.a) < .005), rec = { amount: u.a, from: 'Store credit', at: u.at, credit: true }; if (i >= 0) ps[i] = rec; else ps.push(rec); });
+    return Object.assign({}, o, { payments: ps });
+  }
+  const crOn = (o) => crRound((o.payments || []).reduce((t, x) => t + (x.credit ? +x.amount : 0), 0));
+  const crEntry = (u, c) => ({ id: 'cr' + c.id + u.n, order: u.o, act: 'part_pay', at: u.at, by: 'app', amount: u.a, credit: c.id });
+  async function crUse(o) {
+    const at = new Date().toISOString().slice(0, 19), made = [];
+    const ok = await crSave(L => {
+      made.length = 0;
+      if (L.list.some(c => (c.uses || []).some(u => u.o === o.id))) return false;      // another phone just did it
+      let due = orBalance(o) || 0;
+      crFor(o, L).forEach((c, i) => { const a = crRound(Math.min(crLeft(c), due)); if (a < .01) return; due = crRound(due - a);
+        const u = { o: o.id, n: o.name, a, at: at.slice(0, 17) + String((+at.slice(17) + i) % 60).padStart(2, '0') }; (c.uses = c.uses || []).push(u); made.push([u, c]); });
+      return made.length ? true : false;
+    }, 'credit used');
+    if (ok) for (const [u, c] of made) await orSendAction(crEntry(u, c), o.name);
+    return ok;
+  }
+  function crResend() {   // a credit written down but never recorded by the PC (signal lost in between): same id, so it can't count twice
+    ((_or.credits && _or.credits.list) || []).forEach(c => (c.uses || []).forEach(u => {
+      const o = _or.data && _or.data.orders.find(x => x.id === u.o), age = Date.now() - new Date(u.at + 'Z').getTime();
+      if (!o || !['total_ready', 'payment_requested'].includes(o.status) || age < 180000 || age > 5 * 864e5 || (o.payments || []).some(x => x.at === u.at)) return;
+      const k = 'crTry' + c.id + u.n; if (Date.now() - (_or[k] || 0) < 120000) return; _or[k] = Date.now(); orSendAction(crEntry(u, c), u.n, true);
+    }));
+  }
+  function crMsg(o, amount, why) {
+    const lg = orLang(o), f = o.first || '', a = orMoney4(amount, lg), n = o.name;
+    const W = {
+      fr: [`Bonjour ${f}, ici Marché Décarie.`, { twice: `Nous vous avons facturé un article en double sur votre commande ${n}. Toutes nos excuses!`, bad: `Toutes nos excuses pour le problème avec votre commande ${n}.`, over: `Vous avez payé un peu plus que votre facture pour la commande ${n}.`, other: '' }, `Vous avez un crédit de ${a}. Il sera déduit automatiquement de la facture de votre prochaine commande sur marchedecarie.ca (utilisez le même numéro de téléphone ou courriel). Merci!`],
+      en: [`Hi ${f}, it's Marché Décarie.`, { twice: `We charged you twice for an item on your order ${n}. We're sorry about that!`, bad: `We're sorry about the problem with your order ${n}.`, over: `You paid a little more than your bill for order ${n}.`, other: '' }, `You have a ${a} credit. It will come off the bill of your next order on marchedecarie.ca automatically (please use the same phone number or email). Thank you!`],
+      uk: [`Вітаємо, ${f}! Це Marché Décarie.`, { twice: `Ми двічі врахували один товар у вашому замовленні ${n}. Просимо вибачення!`, bad: `Просимо вибачення за проблему із замовленням ${n}.`, over: `Ви заплатили трохи більше, ніж рахунок за замовлення ${n}.`, other: '' }, `У вас є кредит ${a}. Ми автоматично віднімемо його від рахунку за ваше наступне замовлення на marchedecarie.ca (вкажіть той самий номер телефону або email). Дякуємо!`],
+      ru: [`Здравствуйте, ${f}! Это Marché Décarie.`, { twice: `Мы дважды посчитали один товар в вашем заказе ${n}. Просим прощения!`, bad: `Просим прощения за проблему с заказом ${n}.`, over: `Вы заплатили немного больше, чем счёт за заказ ${n}.`, other: '' }, `У вас есть кредит ${a}. Мы автоматически вычтем его из счёта за ваш следующий заказ на marchedecarie.ca (укажите тот же номер телефона или email). Спасибо!`],
+    }[lg];
+    return [W[0], W[1][why] || '', W[2]].filter(Boolean).join(' ');
+  }
+  async function crGive(o) {
+    if (!orCustKeys(o).length) { showToast('No phone or email on this order', true); return; }
+    const over = orBalance(o) != null && orBalance(o) < -0.004 ? -orBalance(o) : 0, TAX = 1.14975;
+    const lines = ((o.pos && o.pos.items) || []).map(it => { const P = DATA && DATA.products && DATA.products[resolveCode(String(it.code || '').padStart(13, '0'))], tx = !!(P && P[9]);
+      const q = !it.kg && (+it.q || 1) > 1 ? +it.q : 1; return { n: it.name || it.code, a: crRound((+it.amt || 0) / q * (tx ? TAX : 1)), tx }; }).filter(l => l.a > 0);
+    const p = appAsk('GIVE STORE CREDIT', `<div class="cr-f">
+      <div>${escapeHtml(o.customer || o.first || '')} · comes off the next online order</div>
+      <div class="cr-why">${Object.entries(crWhy).map(([k, t]) => `<button type="button" data-w="${k}" class="${k === (over ? 'over' : 'twice') ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${lines.length ? `<small>Tap the item, or type the amount:</small><div class="cr-items">${lines.map(l => `<button type="button" data-am="${l.a}"><span>${escapeHtml(l.n)}${l.tx ? ' <i>+ tax</i>' : ''}</span><b>${orMoney(l.a)}</b></button>`).join('')}</div>` : ''}
+      <div class="or-manual"><input id="cr-amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Credit amount $" value="${over ? over.toFixed(2) : ''}"></div></div>`, 'GIVE CREDIT');
+    const b = $('#app-ask-body'); let why = over ? 'over' : 'twice';
+    b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { why = x.dataset.w; b.querySelectorAll('[data-w]').forEach(y => y.classList.toggle('on', y === x)); });
+    b.querySelectorAll('[data-am]').forEach(x => x.onclick = () => { $('#cr-amt').value = (+x.dataset.am).toFixed(2); b.querySelectorAll('[data-am]').forEach(y => y.classList.toggle('on', y === x)); });
+    if (!(await p)) return;
+    const amount = crRound(parseFloat(String($('#cr-amt').value).replace(',', '.')));
+    if (!(amount > 0)) { showToast('Type the credit amount', true); return; }
+    if (o.pos && o.pos.total && amount > o.pos.total) { showToast('More than the whole bill — check the amount', true); return; }
+    const c = { id: Date.now().toString(36), k: orCustKeys(o), name: o.customer || o.first || '', order: o.name, oid: o.id, amount, why, at: new Date().toISOString(), uses: [] };
+    if (await crSave(L => { L.list.push(c); return true; }, 'credit given')) { showToast(`${orMoney(amount)} CREDIT SAVED`); orRender(); if (_or.sel === o.id) orDetail(); }
+  }
+  function crBoxHtml(o) {   // on an order: credits given from it, and credit this customer can use on it
+    if (!_or.credits) return CR_OPEN.includes(o.status) ? '<p class="or-hint">💳 Checking for store credit…</p>' : '';
+    const mine = _or.credits.list.filter(c => c.oid === o.id && !c.void), av = crAvail(o), on = crOn(o);
+    return mine.map(c => `<div class="or-ok">💳 <b>${orMoney(c.amount)} credit given</b> (${escapeHtml(crWhy[c.why] || '')}) · ${crLeft(c) > .004 ? (crLeft(c) < c.amount ? orMoney(crLeft(c)) + ' left' : 'waiting for the next order') : 'used on ' + escapeHtml((c.uses || []).map(u => u.n).join(', '))}
+        ${crLeft(c) > .004 && o.phone ? `<br><a class="or-big" style="margin-top:8px" href="${orSmsLink(o, crMsg(o, crLeft(c), c.why))}">📱 TELL ${escapeHtml((o.first || 'THE CUSTOMER').toUpperCase())} ABOUT THE CREDIT</a>` : ''}
+        ${!(c.uses || []).length ? `<button class="or-link" data-crvoid="${c.id}">Remove this credit</button>` : ''}</div>`).join('')
+      + (on ? `<div class="or-ok">💳 <b>${orMoney(on)} store credit</b> taken off this bill</div>`
+        : av && CR_OPEN.includes(o.status) ? `<div class="or-ok">💳 This customer has <b>${orMoney(av)} store credit</b>. It comes off the bill by itself.</div>`
+        : av && o.status === 'payment_requested' ? `<div class="or-warn">💳 This customer has <b>${orMoney(av)} store credit</b>, not on the bill you sent. <button class="btn" data-cruse="1">Take it off, then send the bill again</button></div>` : '');
+  }
+  function crListHtml() {
+    const l = ((_or.credits && _or.credits.list) || []).filter(c => crLeft(c) > .004); if (!l.length) return '';
+    return `<div class="or-hint" style="margin:6px 0">💳 Store credit waiting: ${l.map(c => `<b>${escapeHtml(c.name)}</b> ${orMoney(crLeft(c))} <span style="opacity:.7">(${escapeHtml(c.order)})</span>`).join(' · ')}</div>`;
+  }
   const OR_REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJUwMAKawQyUwRL3RhZCJK0Wg';   // Google: write a review for Marché Décarie
 
   // When a payment received now gets delivered. Within 10 km: paid by noon on a weekday → today, else the
@@ -12973,7 +13087,7 @@
   }
   function orMsg(o, kind) {
     const lg = orLang(o), first = o.first || '', em = PAY_EMAIL, name = o.name;
-    const tot = orMoney4(o.pos ? o.pos.total : 0, lg), got = orPaidSum(o), bal = orMoney4(orBalance(o) || 0, lg), gotS = orMoney4(got, lg);
+    const tot = orMoney4(o.pos ? o.pos.total : 0, lg), got = orPaidSum(o), bal = orMoney4(Math.max(0, orBalance(o) || 0), lg), gotS = orMoney4(crRound(got - crOn(o)), lg);
     const mt = kind === 'total' ? orMatch(o) : null;
     const sp = mt ? orSubPairs(o, mt) : { pairs: [], missing: [], extra: [] };
     const nm = (x) => (orWebName(x.code, lg) || x.name || x.code || '').trim();
@@ -13016,7 +13130,10 @@
       const out = [W.hi + ' ' + (orBillSent(o) ? W.fixd : W.ready), '', ...orBillLines(o, lg), W.total];
       if (subs.length) out.push('', W.subs, ...subs);
       if (miss || extra) out.push('', ...(miss ? [W.miss] : []), ...(extra ? [W.extra] : []));
-      if (got) out.push('', { fr: `Déjà reçu : ${gotS}. Reste à payer : ${bal}.`, en: `Already received: ${gotS}. Balance to pay: ${bal}.`,
+      const cr = crOn(o), crS = orMoney4(cr, lg), cash = crRound(got - cr) > .004;
+      if (cr) out.push('', { fr: `Crédit : −${crS}.`, en: `Store credit: −${crS}.`, uk: `Кредит: −${crS}.`, ru: `Кредит: −${crS}.` }[lg]
+        + (cash ? '' : { fr: ` Reste à payer : ${bal}.`, en: ` Balance to pay: ${bal}.`, uk: ` До сплати: ${bal}.`, ru: ` К оплате: ${bal}.` }[lg]));
+      if (cash) out.push('', { fr: `Déjà reçu : ${gotS}. Reste à payer : ${bal}.`, en: `Already received: ${gotS}. Balance to pay: ${bal}.`,
         uk: `Уже отримано: ${gotS}. Залишок до сплати: ${bal}.`, ru: `Уже получено: ${gotS}. Остаток к оплате: ${bal}.` }[lg]);
       if (got && orBalance(o) <= 0.005) { out.push({ fr: 'Rien de plus à payer. Merci!', en: 'Nothing more to pay. Thank you!', uk: 'Більше нічого сплачувати не потрібно. Дякуємо!', ru: 'Больше ничего платить не нужно. Спасибо!' }[lg]); return out.join('\n'); }
       out.push('', orDoor(o) ? W.door : W.pay);
@@ -14452,6 +14569,7 @@
   }
   // Interac e-Transfers read from the payments mailbox by the PC (online_orders.py check_payments)
   function orPayLine(p) {
+    if (p.credit) return `<b>${orMoney(p.amount)}</b> 💳 store credit`;
     return `<b>${orMoney(p.amount)}</b> from <b>${escapeHtml(p.from || '?')}</b>${p.message ? ` · message “${escapeHtml(p.message)}”` : ' · no message'}`
       + `<br><span style="opacity:.75">${p.at ? escapeHtml(new Date(p.at).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : ''}${p.ref ? ' · ref ' + escapeHtml(p.ref) : ''}</span>`;
   }
@@ -14459,7 +14577,7 @@
   const orPaidSum = (o) => Math.round((o.payments || []).reduce((t, p) => t + (+p.amount || 0), 0) * 100) / 100;
   const orBalance = (o) => o.pos && o.pos.total ? Math.round((o.pos.total - orPaidSum(o)) * 100) / 100 : null;
   function orPartsHtml(o) {
-    const ps = o.payments || []; if (!ps.length || o.status === 'paid' && ps.length === 1) return '';
+    const ps = o.payments || []; if (!ps.length || o.status === 'paid' && ps.length === 1 || ps.every(p => p.credit) && orBalance(o) > .004) return '';
     const bal = orBalance(o);
     return `<div class="or-hint" style="color:#7ee2a8">💵 Received so far: <b>${orMoney(orPaidSum(o))}</b>${bal != null ? (bal > 0.005 ? ` · <b style="color:#ffcf6b">${orMoney(bal)} still to pay</b>` : ' · bill covered') : ' · bill not sent yet'}
       ${ps.map(p => `<br><span style="opacity:.8">• ${orPayLine(p)}</span>`).join('')}</div>`;
@@ -14486,7 +14604,7 @@
     return `<div class="or-warn" style="border-color:#ffcf6b">🧾 <b>Paid — close ${l.length === 1 ? 'this held sale' : 'these held sales'} as CHEQUE</b>
       <span style="opacity:.8">(recall it at the register, tender CHÈQUE, so the e-Transfer lands in your deposit)</span>
       ${l.map(h => `<div style="margin-top:8px">• <b>Order ${escapeHtml(h.order)}</b> · register ${escapeHtml(String(h.register || '?'))} · held ${escapeHtml(h.date ? h.date.slice(5) + ' ' : '')}${escapeHtml(h.time || '')} · #${escapeHtml(String(h.ref || ''))}
-        <br>&nbsp;&nbsp;cheque for <b>${orMoney(h.total)}</b>${h.paid_sum && Math.abs(h.paid_sum - h.total) > 0.01 ? ` <span style="color:#ffcf6b">(received ${orMoney(h.paid_sum)})</span>` : ''}</div>`).join('')}</div>`;
+        <br>&nbsp;&nbsp;cheque for <b>${orMoney(h.total)}</b>${(() => { const cu = ((_or.credits && _or.credits.list) || []).flatMap(c => c.uses || []).filter(u => u.n === h.order).reduce((t, u) => t + u.a, 0); return cu ? ` <span style="color:#ffcf6b">(e-Transfer ${orMoney(h.total - cu)} + store credit ${orMoney(cu)})</span>` : ''; })()}${h.paid_sum && Math.abs(h.paid_sum - h.total) > 0.01 ? ` <span style="color:#ffcf6b">(received ${orMoney(h.paid_sum)})</span>` : ''}</div>`).join('')}</div>`;
   }
   function orUnmatchedHtml() {
     const ign = orLS('orPayIgn') || {};
@@ -14512,7 +14630,7 @@
       const picked = (orLS('orPick:' + o.id) || []).length, items = o.items || [];
       return `<button class="or-card st-${o.status}" data-id="${escapeHtml(o.id)}">
           <div class="or-c1"><b>${escapeHtml(o.name)}</b><span class="or-pill st-${o.status}">${orLabel(o)}${o._pending ? ' ·…' : ''}</span></div>
-          <div class="or-c2">${escapeHtml(o.customer || '')} ${orZoneChip(o)}${orHasAlc(o) ? ' <span style="display:inline-block;padding:1px 7px;border-radius:9px;background:#B8862E;color:#fff;font-weight:700;font-size:11px">🪪 ALCOHOL · ID</span>' : ''}<span>${o.created ? orAgo(o.created) : ''}</span></div>
+          <div class="or-c2">${escapeHtml(o.customer || '')} ${orZoneChip(o)}${CR_OPEN.includes(o.status) && !crOn(o) && crAvail(o) ? ` <span style="display:inline-block;padding:1px 7px;border-radius:9px;background:#2E9E5B;color:#fff;font-weight:700;font-size:11px">💳 CREDIT ${orMoney(crAvail(o))}</span>` : ''}${orHasAlc(o) ? ' <span style="display:inline-block;padding:1px 7px;border-radius:9px;background:#B8862E;color:#fff;font-weight:700;font-size:11px">🪪 ALCOHOL · ID</span>' : ''}<span>${o.created ? orAgo(o.created) : ''}</span></div>
           <div class="or-c3">${items.length} items · est. ${orMoney(orEst(o))}${orDoor(o) ? ' · 💳 at door' : ' · 🏦 e-Transfer'}${o.subs ? ' · 🔄 subs OK' : ''}${o.instr || o.note ? ' · 🚪 instructions' : ''}${o.pos ? ` · <b>final ${orMoney(o.pos.total)}</b>` : ''}
             ${o.status === 'preparing' ? ` · picked ${picked}/${items.length}` : ''}
             ${o.deliver_on && ['paid', 'out_for_delivery'].includes(o.status) ? ` · deliver <b>${orDay(o.deliver_on)}</b>` : ''}</div>
@@ -14552,7 +14670,7 @@
         <button data-v="done" class="${_or.view === 'done' ? 'on' : ''}">DELIVERED · ${groups.done.length}</button>
         <button data-v="cancelled" class="${_or.view === 'cancelled' ? 'on' : ''}">CANCELLED · ${groups.cancelled.length}</button>
       </div>
-      ${_or.view === 'open' ? orCloseHtml() + orUnmatchedHtml() : ''}
+      ${_or.view === 'open' ? orCloseHtml() + orUnmatchedHtml() + crListHtml() : ''}
       ${_or.data.pc_error ? `<div class="or-warn"><b>The PC cannot read the website orders:</b><br>${escapeHtml(_or.data.pc_error)}</div>` : ''}
       ${!_or.data.pos_auto && groups.open.some(o => o.status === 'on_hold') ? `<div class="or-warn">The PC cannot read held sales from the register journals right now — check that online_orders.py is running.</div>` : ''}
       <div class="or-list">${list.map(orCardHtml).join('') || `<div class="empty-state">${_or.view === 'open' ? 'No orders to prepare.' : 'Nothing here.'}</div>`}</div>`;
@@ -14653,6 +14771,12 @@
     const holds = (_or.data.holds || []).slice().sort((a, b) => hScore(b) - hScore(a));
     const best = holds.length && hScore(holds[0]) > 0 && (holds.length < 2 || hScore(holds[0]) > hScore(holds[1])) ? 0 : -1;
     let act = '';
+    // bill is known and not sent yet: take the customer's credit off it now, before the text can go out
+    const crWait = o.status === 'total_ready' && !crOn(o) && _or.credits && crAvail(o) > 0 && !(_or.crErr && _or.crErr[o.id]);
+    if (crWait && _or.crBusy !== o.id) {
+      _or.crBusy = o.id;
+      crUse(o).then(ok => { _or.crBusy = null; if (ok) showToast('💳 STORE CREDIT TAKEN OFF THE BILL'); else if (!crUses(o.id).length) (_or.crErr = _or.crErr || {})[o.id] = 1; if (_or.sel === o.id) orDetail(); });
+    }
     switch (o.status) {
       case 'new':
         act = `${o.phone ? `<a class="or-big" style="background:#2E6FB8;color:#fff" href="${orSmsLink(o, orMsg(o, 'confirm'))}">📅 CONFIRM ORDER · ASSEMBLED ${escapeHtml(orAssembleDay(o).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase())} · TEXT ${escapeHtml((o.first || 'CUSTOMER').toUpperCase())}</a>` : ''}
@@ -14677,8 +14801,9 @@
         break;
       case 'total_ready':
         act = orPayBox(o) + (orOver(o) ? `<div class="or-bad-box">⚠ ${orOver(o)}% above the estimate before taxes (${orMoney(orPre(o))} vs ${orMoney(orEst(o))}). <b>Call ${escapeHtml(o.first || 'the customer')} before sending the total.</b>${o.phone ? ` <a href="tel:${orPhoneDigits(o.phone)}">📞 Call</a>` : ''}</div>` : '')
-          + `<div class="or-total">${orMoney(o.pos.total)}<span>estimate was ${orMoney(orEst(o))} before tax · ${o.pos.src === 'pos' ? 'held at register ' + escapeHtml(String(o.pos.register || '').replace(/^0+/, '')) + (o.pos.time ? ' · ' + escapeHtml(o.pos.time) : '') : 'typed in'}</span></div>
-          <a class="or-big" id="or-sms-total" href="${orSmsLink(o, orMsg(o, 'total'))}">📱 TEXT THE BILL TO ${escapeHtml((o.first || 'CUSTOMER').toUpperCase())}</a>
+          + `<div class="or-total">${orMoney(crOn(o) ? orBalance(o) : o.pos.total)}<span>${crOn(o) ? 'to pay · bill ' + orMoney(o.pos.total) + ' − credit ' + orMoney(crOn(o)) + ' · ' : ''}estimate was ${orMoney(orEst(o))} before tax · ${o.pos.src === 'pos' ? 'held at register ' + escapeHtml(String(o.pos.register || '').replace(/^0+/, '')) + (o.pos.time ? ' · ' + escapeHtml(o.pos.time) : '') : 'typed in'}</span></div>
+          ${_or.crErr && _or.crErr[o.id] && !crOn(o) ? '<div class="or-warn">💳 The store credit could not be taken off (no signal?). <button class="btn" data-cruse="1">Try again</button></div>' : ''}
+          ${crWait ? '<button class="or-big" disabled style="opacity:.6">💳 TAKING THE STORE CREDIT OFF…</button>' : `<a class="or-big" id="or-sms-total" href="${orSmsLink(o, orMsg(o, 'total'))}">📱 TEXT THE BILL TO ${escapeHtml((o.first || 'CUSTOMER').toUpperCase())}</a>`}
           <button class="or-link" data-a="on_hold">Wrong total? Pick the held sale again</button>`; break;
       case 'payment_requested':
         if (orDoor(o)) {
@@ -14687,7 +14812,7 @@
           <a class="or-link" href="${orSmsLink(o, orMsg(o, 'total'))}">Send the bill again</a>
           <button class="or-link" data-a="on_hold" data-fix="1">Fixed the sale at the register? Pick the corrected held sale</button>`; break;
         }
-        act = orPayBox(o) + `<div class="or-total">${orMoney(o.pos && o.pos.total)}<span>waiting for the Interac e-Transfer (message: ${escapeHtml(o.name)})${_or.data.pay_auto ? ' · marked paid by itself when it arrives' : ''}</span></div>
+        act = orPayBox(o) + `<div class="or-total">${orMoney(crOn(o) ? orBalance(o) : o.pos && o.pos.total)}<span>${crOn(o) ? 'bill ' + orMoney(o.pos.total) + ' − credit ' + orMoney(crOn(o)) + ' · ' : ''}waiting for the Interac e-Transfer (message: ${escapeHtml(o.name)})${_or.data.pay_auto ? ' · marked paid by itself when it arrives' : ''}</span></div>
           <button class="or-big" data-a="paid">💰 PAYMENT RECEIVED${orPaidSum(o) ? ' (BALANCE ' + orMoney(orBalance(o)) + ')' : ''}</button>
           <button class="or-link" data-partpay="1">＋ Received only part of it? Enter the amount</button>
           ${o.phone ? `<a class="or-big" style="background:#B8862E;color:#fff" href="${orSmsLink(o, orMsg(o, 'remind'))}">⏰ PAYMENT REMINDER · TEXT ${escapeHtml((o.first || 'CUSTOMER').toUpperCase())}</a>` : ''}
@@ -14726,7 +14851,7 @@
         ${o.instr ? `<div class="or-note or-instr">🚪 <b>Delivery instructions:</b> ${escapeHtml(o.instr)}</div>` : ''}
         ${o.note ? `<div class="or-note">📝 <b>Note:</b> ${escapeHtml(o.note)}</div>` : ''}
       </div>
-      <div class="or-act">${act}</div>
+      <div class="or-act">${crBoxHtml(o)}${act}${!['new', 'cancelled'].includes(o.status) && _or.credits ? '<button class="or-link" data-crgive="1">💳 Give this customer a store credit</button>' : ''}</div>
       ${(() => { const mt = orMatch(o); if (!mt) return '';
         return `<div class="or-ih">RUNG AT THE REGISTER${o.pos.register ? ' · REG ' + escapeHtml(String(o.pos.register).replace(/^0+/, '')) : ''}</div>
           <div class="or-rcpt">${orRcptLines(o.pos.items)}${o.pos.tax ? `<div class="or-rl or-rt"><span></span><b>Taxes${o.pos.deposit ? ' + deposit' : ''}</b><em>${orMoney((o.pos.tax || 0) + (o.pos.deposit || 0))}</em></div>` : ''}<div class="or-rl or-rt"><span></span><b>TOTAL</b><em>${orMoney(o.pos.total)}</em></div></div>
@@ -14783,6 +14908,12 @@
       b.disabled = true;
       await orAct(o, a);
       orDetail();
+    });
+    m.querySelectorAll('[data-crgive]').forEach(b => b.onclick = () => crGive(o));
+    m.querySelectorAll('[data-cruse]').forEach(b => b.onclick = async () => { b.disabled = true; if (_or.crErr) delete _or.crErr[o.id]; if (await crUse(o)) showToast('💳 STORE CREDIT TAKEN OFF THE BILL'); orDetail(); });
+    m.querySelectorAll('[data-crvoid]').forEach(b => b.onclick = async () => {
+      if (!(await appAsk('REMOVE CREDIT?', 'The customer will not get this credit anymore.', 'REMOVE'))) return;
+      await crSave(L => { const c = L.list.find(x => x.id === b.dataset.crvoid); if (!c || (c.uses || []).length) return false; c.void = 1; return true; }, 'credit removed'); orRender(); orDetail();
     });
     m.querySelectorAll('[data-partpay]').forEach(b => b.onclick = async () => {
       const v = parseFloat(String(prompt(`Amount received for ${o.name} ($):`, '') || '').replace(',', '.'));
