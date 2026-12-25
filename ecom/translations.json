@@ -1,6 +1,6 @@
 {
  "about": "Website names in French (main), English, Ukrainian (uk) and Russian (ru). 'src' = the name the sync builds from the POS/app; when it changes the entry is out of date and the product shows the POS name until the next translation pass by Claude. Edit fr/en/uk/ru by hand anytime. Optional 'desc' {fr,en,uk,ru}: extra HTML appended to the product description.",
- "updated": "2026-11-23T16:42:53",
+ "updated": "2026-12-25",
  "products": {
   "candy-0000000011000-cmuex4zy7": {
    "src": "Romachka, Roshen,",
@@ -283,11 +283,11 @@
    "ru": "Mleczna Chmurka, вкус вишни, Roshen"
   },
   "candy-0000000011000-cmv1mfw2n": {
-   "src": "Bonbon/Chocolat #41",
-   "fr": "Bonbon/Chocolat #41",
-   "en": "Candy/Chocolate #41",
-   "uk": "Цукерки/шоколад №41",
-   "ru": "Конфеты/шоколад №41"
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Pruneau et noix de Grenoble, enrobage chocolaté",
+   "en": "Prune with walnut, chocolate glaze",
+   "uk": "Чорнослив з волоським горіхом у шоколадній глазурі",
+   "ru": "Чернослив с грецким орехом в шоколадной глазури"
   },
   "candy-0000000011002-cmueyjvxc": {
    "src": "Bonbon/Chocolat #62",
@@ -575,11 +575,11 @@
    "ru": "Хлеб пекарни Vova 600 г"
   },
   "pos-0000000000100": {
-   "src": "CAVIAR DE  SAUMON ROUGE",
-   "fr": "Caviar de saumon rouge",
-   "en": "Red salmon caviar",
-   "uk": "Червона ікра лосося",
-   "ru": "Красная икра лосося"
+   "src": "CAVIAR DE  SAUMON ROUGE PROD:2025",
+   "fr": "Caviar de saumon rouge (production 2025)",
+   "en": "Red salmon caviar (2025 production)",
+   "uk": "Червона ікра лосося (виробництво 2025)",
+   "ru": "Красная икра лосося (производство 2025)"
   },
   "pos-0000000000101": {
    "src": "GRAINES DE TOURNESOL UKR",
@@ -2627,7 +2627,7 @@
    "ru": "Огурцы для консервирования"
   },
   "pos-0020151300000": {
-   "src": "MELON D'EAU COUPE",
+   "src": "MELON D'EAU COUPÉ",
    "fr": "Melon d'eau coupé",
    "en": "Cut watermelon",
    "uk": "Нарізаний кавун",
@@ -4171,11 +4171,11 @@
    "ru": "Kicking Horse молотый кофе Kick Ass органический 284 г"
   },
   "pos-0062907100176": {
-   "src": "Red Bull boiss.énergis QC          473ml",
-   "fr": "Red Bull boisson énergisante 473 ml",
-   "en": "Red Bull energy drink 473 ml",
-   "uk": "Red Bull енергетичний напій 473 мл",
-   "ru": "Red Bull энергетический напиток 473 мл"
+   "src": "Red Bull      PEACH EDITION",
+   "fr": "Red Bull Peach Edition 473 ml",
+   "en": "Red Bull Peach Edition 473 ml",
+   "uk": "Red Bull Peach Edition (персик) 473 мл",
+   "ru": "Red Bull Peach Edition (персик) 473 мл"
   },
   "pos-0062907100248": {
    "src": "Red Bull boisson énergisante can QC250ml",
@@ -10864,7 +10864,7 @@
    "ru": "Goplana подарочный набор «Домик» 174 г"
   },
   "pos-0477163407025": {
-   "src": "CASSIS",
+   "src": "CASSIS CONGELÉ",
    "fr": "Cassis surgelés 908 g",
    "en": "Frozen black currants 908 g",
    "uk": "Чорна смородина заморожена 908 г",
@@ -11989,6 +11989,370 @@
    "en": "Fresh horseradish root",
    "uk": "Хрін свіжий (корінь)",
    "ru": "Хрен свежий (корень)"
+  },
+  "pos-0482307765276": {
+   "src": "ROSHEN BOITE CADEAU SAC",
+   "fr": "Roshen sac-cadeau 328 g",
+   "en": "Roshen gift bag 328 g",
+   "uk": "Roshen подарунковий мішечок 328 г",
+   "ru": "Roshen подарочный мешочек 328 г"
+  },
+  "pos-0482309270591": {
+   "src": "HALVA TOURNESOL CACAO",
+   "fr": "Halva de tournesol au cacao 350 g",
+   "en": "Cocoa sunflower halva 350 g",
+   "uk": "Халва соняшникова з какао 350 г",
+   "ru": "Халва подсолнечная с какао 350 г"
+  },
+  "pos-0482307763253": {
+   "src": "ROSHEN CHOCOLAT NOIR AMANDE",
+   "fr": "Roshen chocolat noir aux amandes",
+   "en": "Roshen dark chocolate with almonds",
+   "uk": "Roshen чорний шоколад з мигдалем",
+   "ru": "Roshen тёмный шоколад с миндалём"
+  },
+  "pos-0426012339664": {
+   "src": "TRAD. FLAVORS SOUR CHERRY",
+   "fr": "Traditional Flavors boisson aux griottes (kompot, avec noyaux)",
+   "en": "Traditional Flavors sour cherry kompot (with pits)",
+   "uk": "Traditional Flavors компот з вишні (з кісточкою)",
+   "ru": "Traditional Flavors компот из вишни (с косточкой)"
+  },
+  "pos-0021052200000": {
+   "src": "BEIGNE AU FRAISE 6",
+   "fr": "Beignes à la fraise (6)",
+   "en": "Strawberry donuts (6)",
+   "uk": "Пончики з полуницею (6 шт.)",
+   "ru": "Пончики с клубникой (6 шт.)"
+  },
+  "pos-0426012339462": {
+   "src": "SAUCE ADJIKA CLASSIC",
+   "fr": "Sauce adjika classique",
+   "en": "Classic adjika sauce",
+   "uk": "Соус аджика класичний",
+   "ru": "Соус аджика классический"
+  },
+  "pos-0021013600000": {
+   "src": "KHINKALI",
+   "fr": "Khinkali",
+   "en": "Khinkali",
+   "uk": "Хінкалі",
+   "ru": "Хинкали"
+  },
+  "pos-0082291702030": {
+   "src": "TILAPIA CONGELEE",
+   "fr": "Tilapia surgelé",
+   "en": "Frozen tilapia",
+   "uk": "Тиляпія заморожена",
+   "ru": "Тиляпия замороженная"
+  },
+  "pos-0482017460134": {
+   "src": "HATINKA MILLET",
+   "fr": "Khatynka millet",
+   "en": "Khatynka millet",
+   "uk": "Хатинка пшоно",
+   "ru": "Хатынка пшено"
+  },
+  "pos-0477163407004": {
+   "src": "CERISES CONGELE",
+   "fr": "Cerises dénoyautées surgelées 908 g",
+   "en": "Frozen pitted cherries 908 g",
+   "uk": "Вишня без кісточок заморожена 908 г",
+   "ru": "Вишня без косточек замороженная 908 г"
+  },
+  "pos-0590095610406": {
+   "src": "HERBAPOL SIROP À LA FRAISE",
+   "fr": "Herbapol sirop à la fraise",
+   "en": "Herbapol strawberry syrup",
+   "uk": "Herbapol сироп полуничний",
+   "ru": "Herbapol сироп клубничный"
+  },
+  "pos-0590095610215": {
+   "src": "HERBAPOL SIROP À L'ORANGE",
+   "fr": "Herbapol sirop à l'orange",
+   "en": "Herbapol orange syrup",
+   "uk": "Herbapol сироп апельсиновий",
+   "ru": "Herbapol сироп апельсиновый"
+  },
+  "pos-0590095610399": {
+   "src": "HERBAPOL SIROP À LA FRAMBOISE",
+   "fr": "Herbapol sirop à la framboise",
+   "en": "Herbapol raspberry syrup",
+   "uk": "Herbapol сироп малиновий",
+   "ru": "Herbapol сироп малиновый"
+  },
+  "pos-0590095610401": {
+   "src": "HERBAPOL SIROP FRAMBOISE ET CITRON",
+   "fr": "Herbapol sirop framboise et citron",
+   "en": "Herbapol raspberry lemon syrup",
+   "uk": "Herbapol сироп малина й лимон",
+   "ru": "Herbapol сироп малина и лимон"
+  },
+  "pos-0590095610317": {
+   "src": "HERBAPOL SIROP FRAMBOISE ET MURE",
+   "fr": "Herbapol sirop framboise et mûre",
+   "en": "Herbapol raspberry blackberry syrup",
+   "uk": "Herbapol сироп малина й ожина",
+   "ru": "Herbapol сироп малина и ежевика"
+  },
+  "pos-0900285905409": {
+   "src": "MAUTREMOZARTKUGELN",
+   "fr": "Maître Truffout Mozartkugeln (bouchées Mozart)",
+   "en": "Maître Truffout Mozartkugeln (Mozart balls)",
+   "uk": "Maître Truffout цукерки «Моцарт» (Mozartkugeln)",
+   "ru": "Maître Truffout конфеты «Моцарт» (Mozartkugeln)"
+  },
+  "pos-0590106741144": {
+   "src": "DR WITT JUS CASSIS",
+   "fr": "Dr Witt boisson cassis et grenade",
+   "en": "Dr Witt blackcurrant & pomegranate drink",
+   "uk": "Dr Witt напій чорна смородина й гранат",
+   "ru": "Dr Witt напиток чёрная смородина и гранат"
+  },
+  "pos-0482017460057": {
+   "src": "HATINKA KUTIA",
+   "fr": "Khatynka blé pour koutia",
+   "en": "Khatynka wheat for kutia",
+   "uk": "Хатинка пшениця для куті",
+   "ru": "Хатынка пшеница для кутьи"
+  },
+  "pos-0062904581019": {
+   "src": "CHAMPIGNONS NAMEKO CONGELÉ",
+   "fr": "Champignons nameko surgelés",
+   "en": "Frozen nameko mushrooms",
+   "uk": "Гриби опеньки (намеко) заморожені",
+   "ru": "Грибы опята (намеко) замороженные"
+  },
+  "pos-0062904508102": {
+   "src": "CHAMPIGNONS CHANTERELLE CONGELÉ",
+   "fr": "Chanterelles surgelées",
+   "en": "Frozen chanterelle mushrooms",
+   "uk": "Гриби лисички заморожені",
+   "ru": "Грибы лисички замороженные"
+  },
+  "pos-0482001268473": {
+   "src": "BEURRE AU CHOCOLAT",
+   "fr": "Beurre au chocolat 62 %",
+   "en": "Chocolate butter 62%",
+   "uk": "Масло шоколадне 62 %",
+   "ru": "Масло шоколадное 62 %"
+  },
+  "pos-0022679500000": {
+   "src": "RUM BALLS",
+   "fr": "Boules au rhum Rosemont",
+   "en": "Rosemont rum balls",
+   "uk": "Ромові кульки Rosemont",
+   "ru": "Ромовые шарики Rosemont"
+  },
+  "pos-0475002500225": {
+   "src": "KARUMS BARRE DE FROMAGE SUCRÉ MANGUE",
+   "fr": "Karums barre de fromage sucré à la mangue",
+   "en": "Karums sweet curd bar, mango",
+   "uk": "Karums глазурований сирок з манго",
+   "ru": "Karums глазированный сырок с манго"
+  },
+  "pos-0071022834247": {
+   "src": "KARUMS BARRE DE FROMAGE SUCRÉ VANILLE",
+   "fr": "Karakum barre de fromage sucré à la vanille",
+   "en": "Karakum sweet curd bar, vanilla",
+   "uk": "Karakum глазурований сирок ванільний",
+   "ru": "Karakum глазированный сырок ванильный"
+  },
+  "pos-0020240100000": {
+   "src": "BACON DOUBLEMENT FUME  SÉCHÉ",
+   "fr": "Brandt bacon séché, doublement fumé",
+   "en": "Brandt dry-cured double smoked bacon",
+   "uk": "Brandt бекон сиров'ялений подвійного копчення",
+   "ru": "Brandt бекон сыровяленый двойного копчения"
+  },
+  "pos-0590091900392": {
+   "src": "ROLNIK  GRIOTTES ROUGES",
+   "fr": "Rolnik compote de cerises douces",
+   "en": "Rolnik sweet cherry compote",
+   "uk": "Rolnik компот із черешні",
+   "ru": "Rolnik компот из черешни"
+  },
+  "pos-0000000011013": {
+   "src": "KUTIA GRUAUX DE BLE",
+   "fr": "Blé pour koutia (en vrac)",
+   "en": "Wheat for kutia (bulk)",
+   "uk": "Пшениця для куті (на вагу)",
+   "ru": "Пшеница для кутьи (на развес)"
+  },
+  "pos-0023883200000": {
+   "src": "CAVIAR NOIR OSSETRA",
+   "fr": "Caviar noir Ossetra Coastal Bay",
+   "en": "Coastal Bay Ossetra black caviar",
+   "uk": "Чорна ікра осетра Coastal Bay",
+   "ru": "Чёрная икра осетра Coastal Bay"
+  },
+  "pos-0005559200003": {
+   "src": "PARADIS MIEL NATUREL",
+   "fr": "Miel naturel Paradis 1 kg",
+   "en": "Paradis natural honey 1 kg",
+   "uk": "Натуральний мед Paradis 1 кг",
+   "ru": "Натуральный мёд Paradis 1 кг"
+  },
+  "pos-0003338344595": {
+   "src": "PÊCHES PANIER",
+   "fr": "Pêches en panier",
+   "en": "Peaches, basket",
+   "uk": "Персики в кошику",
+   "ru": "Персики в корзинке"
+  },
+  "pos-0003338344626": {
+   "src": "PRUNES JAUNES PANIER",
+   "fr": "Prunes jaunes en panier",
+   "en": "Yellow plums, basket",
+   "uk": "Жовті сливи в кошику",
+   "ru": "Жёлтые сливы в корзинке"
+  },
+  "pos-0000000094011": {
+   "src": "BANANES BIOLOGIQUES",
+   "fr": "Bananes biologiques",
+   "en": "Organic bananas",
+   "uk": "Банани органічні",
+   "ru": "Бананы органические"
+  },
+  "pos-0020150400000": {
+   "src": "BETTERAVES CUITES",
+   "fr": "Betteraves cuites",
+   "en": "Cooked beets",
+   "uk": "Буряк варений",
+   "ru": "Свёкла варёная"
+  },
+  "pos-0089578700019": {
+   "src": "LAITUE BOSTON DUO",
+   "fr": "Laitue Boston duo",
+   "en": "Boston lettuce duo",
+   "uk": "Салат Бостон, 2 шт.",
+   "ru": "Салат Бостон, 2 шт."
+  },
+  "pos-0003338346490": {
+   "src": "NECTARINES PANIER",
+   "fr": "Nectarines en panier",
+   "en": "Nectarines, basket",
+   "uk": "Нектарини в кошику",
+   "ru": "Нектарины в корзинке"
+  },
+  "pos-0003338344650": {
+   "src": "PRUNES BLEUES PANIER",
+   "fr": "Prunes bleues en panier",
+   "en": "Blue plums, basket",
+   "uk": "Сині сливи в кошику",
+   "ru": "Синие сливы в корзинке"
+  },
+  "candy-0000000011000-cmwjrnu7j": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Pruneau et amande, enrobage chocolaté",
+   "en": "Prune with almond, chocolate glaze",
+   "uk": "Чорнослив з мигдалем у шоколадній глазурі",
+   "ru": "Чернослив с миндалём в шоколадной глазури"
+  },
+  "candy-0000000011000-cmwjrofxw": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Abricot et amande, enrobage chocolaté",
+   "en": "Apricot with almond, chocolate glaze",
+   "uk": "Абрикос з мигдалем у шоколадній глазурі",
+   "ru": "Абрикос с миндалём в шоколадной глазури"
+  },
+  "candy-0000000011000-cmwjrpb7d": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Abricot et noix de Grenoble, enrobage chocolaté",
+   "en": "Apricot with walnut, chocolate glaze",
+   "uk": "Абрикос з волоським горіхом у шоколадній глазурі",
+   "ru": "Абрикос с грецким орехом в шоколадной глазури"
+  },
+  "candy-0000000011001-cmw6tat6r": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Bonbons « Hussiatchi Lapky » (pattes d'oie)",
+   "en": "“Husyachi Lapky” (goose feet) candies",
+   "uk": "Цукерки «Гусячі лапки»",
+   "ru": "Конфеты «Гусиные лапки»"
+  },
+  "candy-0000000011001-cmwfgrgxq": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Bonbons « Alionka »",
+   "en": "“Alionka” candies",
+   "uk": "Цукерки «Альонка»",
+   "ru": "Конфеты «Алёнка»"
+  },
+  "candy-0000000011003-cmwfgaqct": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Pruneau aux noix de Grenoble « Tchornoslyv »",
+   "en": "“Chornoslyv” prune with walnut",
+   "uk": "Чорнослив з волоським горіхом",
+   "ru": "Чернослив с грецким орехом"
+  },
+  "candy-0000000011003-cmwfgc59t": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Golden Nut, Solidarność",
+   "en": "Golden Nut, Solidarność",
+   "uk": "Golden Nut, Solidarność",
+   "ru": "Golden Nut, Solidarność"
+  },
+  "candy-0000000011003-cmwfge00m": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Bonbons saveur advocaat, Mieszko",
+   "en": "Advocaat candies, Mieszko",
+   "uk": "Цукерки «Адвокат», Mieszko",
+   "ru": "Конфеты «Адвокат», Mieszko"
+  },
+  "candy-0000000011003-cmwfgep7w": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Zoriané Siaïvo, goût de cappuccino, Svitoch",
+   "en": "Zoryane Syaivo, cappuccino flavour, Svitoch",
+   "uk": "Зоряне сяйво, смак капучино, Світоч",
+   "ru": "Зоряне сяйво, вкус капучино, Свиточ"
+  },
+  "candy-0000000011003-cmwfghwxn": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Ko-Ko Choco",
+   "en": "Ko-Ko Choco",
+   "uk": "Ko-Ko Choco",
+   "ru": "Ko-Ko Choco"
+  },
+  "candy-0000000011003-cmwfgjwy9": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Dubai Style",
+   "en": "Dubai Style",
+   "uk": "Dubai Style",
+   "ru": "Dubai Style"
+  },
+  "candy-0000000011003-cmwfgki34": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Śliwka Nałęczowska, prune",
+   "en": "Śliwka Nałęczowska, plum",
+   "uk": "Śliwka Nałęczowska, слива",
+   "ru": "Śliwka Nałęczowska, слива"
+  },
+  "candy-0000000011003-cmwfgl8l6": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Griliaj, Bucuria",
+   "en": "Griliaj, Bucuria",
+   "uk": "Грильяж, Bucuria",
+   "ru": "Грильяж, Bucuria"
+  },
+  "candy-0000000011003-cmwfglyif": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Chocolate Night (rouge)",
+   "en": "Chocolate Night (red)",
+   "uk": "Chocolate Night (червоний)",
+   "ru": "Chocolate Night (красный)"
+  },
+  "candy-0000000011003-cmwfgmowx": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Chocolate Night (noir)",
+   "en": "Chocolate Night (black)",
+   "uk": "Chocolate Night (чорний)",
+   "ru": "Chocolate Night (чёрный)"
+  },
+  "candy-0000000011000-cmwjrs3ni": {
+   "src": "Bonbon/Chocolat #1",
+   "fr": "Abricot et noix de Grenoble, enrobage chocolaté",
+   "en": "Apricot with walnut, chocolate glaze",
+   "uk": "Абрикос з волоським горіхом у шоколадній глазурі",
+   "ru": "Абрикос с грецким орехом в шоколадной глазури"
   }
  },
  "collections": {

@@ -2645,7 +2645,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v360</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v361</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3289,7 +3289,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v360</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v361</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -16363,10 +16363,72 @@
   }
 
   // ── Add-to-catalog picker (search any product) ──
+  // Not on the website yet: products that sell but were never added to the catalog.
+  // NEW = first sale in the last 8 weeks. SELLING = sold in the last 4 weeks, best first.
+  // "Not for site" is remembered in catalog.skip so the same item never comes back.
+  let _nlMode = 'new', _nlMax = 60;
+  const NL_NEVER = { '6': 1 };                       // cigarettes: never sold online
+  function ecomNotListedRows() {
+    const cat = _ecomCatalog || { items: {} }, skip = cat.skip || {}, weeks = DATA.weeks || [];
+    const inCat = new Set(Object.keys(cat.items).map(c => resolveCode(c)).concat(Object.keys(cat.items)));
+    if (_editData) for (const [lead, fam] of Object.entries(cat.produce || {})) { try { produceFamily(lead, fam).members.forEach(m => inCat.add(m)); } catch (e) {} }
+    const res = { new: [], sell: [], skip: [] };
+    for (const code in DATA.products) {
+      const arr = DATA.products[code];
+      if (!arr[0] || !(arr[1] > 0) || inCat.has(code) || NL_NEVER[String(arr[2])]) continue;
+      const wq = (DATA.sales[code] || {}).wq || [];
+      const off = weeks.length - wq.length;
+      const first = wq.findIndex(x => x > 0); if (first < 0) continue;
+      const q4 = wq.slice(-5).reduce((a, b) => a + (b || 0), 0), q8 = wq.slice(-8).reduce((a, b) => a + (b || 0), 0);
+      const row = { code, name: arr[0], price: arr[1], first: weeks[first + off] || '', q8, val: q4 * arr[1] };
+      if (skip[code]) { res.skip.push(row); continue; }
+      if (first + off >= weeks.length - 8 && q8 > 0) res.new.push(row);
+      if (q4 > 0) res.sell.push(row);
+    }
+    res.new.sort((a, b) => b.first.localeCompare(a.first) || b.q8 * b.price - a.q8 * a.price);
+    res.sell.sort((a, b) => b.val - a.val);
+    return res;
+  }
+  async function ecomNotListed() {
+    const box = $('#ecom-add-results');
+    await fetchEcomCatalog(); if (!_editData) await fetchEditData();
+    if ($('#ecom-add-search').value.trim().length >= 2) return;
+    const all = ecomNotListedRows(), list = all[_nlMode] || [];
+    const tab = (m, l) => `<button class="btn small${_nlMode === m ? ' primary' : ''}" data-nl="${m}">${l} ${all[m].length}</button>`;
+    let wk = null;
+    box.innerHTML = `<div style="font-size:13px;color:var(--text-dim);margin:2px 0 8px;">Selling in the store, not on the website</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">${tab('new', 'NEW')}${tab('sell', 'ALL SELLING')}${tab('skip', 'NOT FOR SITE')}</div>`
+      + (list.slice(0, _nlMax).map(m => {
+        const head = _nlMode === 'new' && m.first !== wk ? `<div class="batch-section-label">FIRST SOLD · WEEK ENDING ${escapeHtml(wk = m.first)}</div>` : '';
+        return head + `<div class="search-row" data-nlrow="${m.code}" data-peek="${m.code}">
+          ${productThumbHtml(m.code, 38)}
+          <div style="flex:1;min-width:0;"><div class="name">${escapeHtml(m.name)}</div>
+          <div class="code">${m.code} · ${escapeHtml(productSizeText(m.code) || 'no size')} · ${fmtMoney(m.price)} · ${Math.round(m.q8 * 10) / 10} sold</div></div>
+          ${_nlMode === 'skip' ? `<button class="btn small" data-nlback="${m.code}">BRING BACK</button>`
+            : `<button class="btn small" data-nlskip="${m.code}" aria-label="Not for the website" title="Not for the website">✕</button>
+          <button class="btn small primary" data-nladd="${m.code}">+ ADD</button>`}
+        </div>`; }).join('') || '<div class="empty-state">NOTHING HERE</div>')
+      + (list.length > _nlMax ? `<button class="btn" data-nlmore="1" style="width:100%;margin-top:10px;">SHOW MORE (${list.length - _nlMax})</button>` : '');
+    const on = (sel, fn) => box.querySelectorAll(sel).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); fn(b); }));
+    on('[data-nl]', b => { _nlMode = b.dataset.nl; _nlMax = 60; ecomNotListed(); });
+    on('[data-nlmore]', () => { _nlMax += 100; ecomNotListed(); });
+    on('[data-nladd]', async b => {
+      const code = b.dataset.nladd; b.disabled = true;
+      await ecomAdd(code); b.disabled = false;
+      if (!(_ecomCatalog.items || {})[code]) return;
+      const sk = b.parentElement.querySelector('[data-nlskip]'); if (sk) sk.remove();
+      const nb = b.cloneNode(false); nb.removeAttribute('data-nladd'); nb.textContent = '✨ PHOTO'; b.replaceWith(nb);
+      nb.addEventListener('click', e => { e.stopPropagation(); try { studioOpen(code, img => ecomSavePhoto(code, img)); } catch (err) { showToast('Studio: ' + err.message, true); } });
+    });
+    const setSkip = async (code, v) => { try { await mutateEcomCatalog(c => { c.skip = c.skip || {}; if (v) c.skip[code] = 1; else delete c.skip[code]; }); } catch (e) { showToast(e.message, true); return false; } return true; };
+    on('[data-nlskip]', async b => { if (await setSkip(b.dataset.nlskip, true)) { b.closest('.search-row').remove(); showToast('WON\'T SHOW AGAIN'); } });
+    on('[data-nlback]', async b => { if (await setSkip(b.dataset.nlback, false)) ecomNotListed(); });
+  }
+
   function ecomAddSearch(q) {
     const box = $('#ecom-add-results');
     q = q.trim().toLowerCase();
-    if (q.length < 2) { box.innerHTML = '<div class="empty-state">TYPE TO SEARCH PRODUCTS</div>'; return; }
+    if (q.length < 2) { ecomNotListed(); return; }
     const isNum = /^\d+$/.test(q);
     const out = [];
     for (const code in DATA.products) {
@@ -18144,7 +18206,7 @@
     $('#sc-open-btn').addEventListener('click', scOpen);
     $('#ecom-add-btn').addEventListener('click', () => {
       $('#ecom-add-modal').classList.add('open');
-      setTimeout(() => $('#ecom-add-search').focus(), 60);
+      $('#ecom-add-search').value = ''; _nlMax = 60; ecomNotListed();
     });
     $('#close-ecom-add').addEventListener('click', () => { $('#ecom-add-modal').classList.remove('open'); renderEcom(); });
     $('#ecom-add-modal').addEventListener('click', (e) => {
