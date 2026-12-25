@@ -283,6 +283,10 @@
   .or-ih { font-family: var(--font-display); font-size: 11px; letter-spacing: .12em; color: var(--text-dim); margin: 16px 0 8px; }
   .or-items { display: flex; flex-direction: column; gap: 6px; }
   .or-item { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px; color: var(--text); }
+  .trip-sec { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 800; color: var(--accent); margin: 20px 2px 8px; }
+  .trip-sec em { font-style: normal; font-size: 13px; color: var(--text-dim); } .trip-sec.ok, .trip-sec.ok em { color: #30d158; }
+  .trip-sec button { width: 48px; height: 44px; margin-left: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 16px; } .trip-sec button:disabled { opacity: .25; }
+  .trip-it { min-height: 64px; } .trip-it .or-it { flex: 1; min-width: 0; } .trip-it .or-it b { font-size: 15px; } .trip-it small { color: var(--text-dim); } .trip-q { font-size: 20px; font-weight: 800; }
   .or-item.done { opacity: .5; } .or-item.done .or-it b { text-decoration: line-through; }
   .or-chk { flex: none; width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 900; color: #000; }
   .or-item.done .or-chk { background: #30d158; border-color: #30d158; }
@@ -2645,7 +2649,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v362</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v363</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3289,7 +3293,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v362</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v363</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -13655,10 +13659,55 @@
     const el = $('#sup-panel'); if (!el) return;
     if (!_sup.orders) { el.innerHTML = '<div class="empty-state">LOADING SUPPLIERS…</div>'; supLoad().then(supRender).catch(e => { el.innerHTML = `<div class="or-warn">${escapeHtml(e.message)}</div>`; }); return; }
     if (_sup.view === 'order') return supRenderOrder(el);
+    if (_sup.view === 'trip') return supRenderTrip(el);
     if (_sup.view === 'match') return supRenderMatch(el);
     if (_sup.view === 'receive') return supRenderReceive(el);
     if (_sup.view === 'addprod') return supRenderAddProd(el);
     supRenderHome(el);
+  }
+  // ---- shopping trip: the order as a check-off list, grouped by store area in walking order ----
+  // Ticks and the list itself are kept on the phone, so it works without signal inside the store.
+  const tripGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const tripPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  function supTripRoute(c, names) {
+    const base = tripGet('supRoute-' + c.id) || ((_sup.index || {}).route || {})[c.id] || c.route || [];
+    return base.concat(names.filter(n => !base.includes(n)));
+  }
+  function supRenderTrip(el) {
+    const c = _sup.cfg[_sup.sid], d = supDraft(_sup.sid);
+    const its = c.list.items.filter(it => (d.lines[it.k] || {}).q > 0);
+    const tk = 'supTrip-' + d.id, got = tripGet(tk) || {};
+    const by = {}; its.forEach(it => { (by[it.s || 'Other'] = by[it.s || 'Other'] || []).push(it); });
+    const route = supTripRoute(c, Object.keys(by)), secs = route.filter(n => by[n]);
+    const left = its.filter(it => !got[it.k]).length, t = supTotals(c, d);
+    const noP = its.filter(it => it.p == null).length;
+    el.innerHTML = `
+      <div class="sup-top"><button class="or-refresh" data-sa="order">‹</button><div class="or-h">${escapeHtml(c.name)} · SHOPPING LIST</div></div>
+      <div class="sup-total"><div><b>${left ? left + ' left' : 'All done ✓'}</b><span>${its.length - left} of ${its.length} in the cart · about ${supMoney(t.total)}${noP ? ` + ${noP} without a price` : ''}</span></div>
+        <button class="btn" data-tr="edit">${_sup.tripEdit ? 'DONE' : '↕ ROUTE'}</button></div>
+      ${_sup.tripEdit ? '<div class="or-c3">Move the areas into the order you walk them. It is remembered for the next trip.</div>' : ''}
+      ${secs.map((n, i) => { const g = by[n], dn = g.filter(it => got[it.k]).length;
+        return `<div class="trip-sec${dn === g.length ? ' ok' : ''}"><span>${i + 1} · ${escapeHtml(n)}</span>${_sup.tripEdit
+          ? `<span><button data-tr="up" data-n="${escapeHtml(n)}" ${i ? '' : 'disabled'}>▲</button><button data-tr="down" data-n="${escapeHtml(n)}" ${i < secs.length - 1 ? '' : 'disabled'}>▼</button></span>`
+          : `<em>${dn}/${g.length}${dn === g.length ? ' ✓' : ''}</em>`}</div>` + (_sup.tripEdit ? '' : `<div class="or-items">${g.map(it => {
+            const l = d.lines[it.k];
+            return `<button class="or-item trip-it${got[it.k] ? ' done' : ''}" data-tk="${escapeHtml(it.k)}"><span class="or-chk">${got[it.k] ? '✓' : ''}</span>${supThumb(supCodes(c, it), it)}<span class="or-it"><b>${escapeHtml(it.d)}</b><br><small>${it.sku ? '#' + escapeHtml(it.sku) + ' · ' : ''}${it.p != null ? supMoney(it.p * (it.bn || 1)) : 'price not known'}</small></span><span class="trip-q">×${l.q}</span></button>`; }).join('')}</div>`); }).join('') || '<div class="empty-state">THE ORDER IS EMPTY</div>'}`;
+    el.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b || !el.contains(b)) return;
+      if (b.dataset.tk) {
+        const g = tripGet(tk) || {}; if (g[b.dataset.tk]) delete g[b.dataset.tk]; else g[b.dataset.tk] = Date.now();
+        tripPut(tk, g);
+      } else if (b.dataset.tr === 'edit') {
+        _sup.tripEdit = !_sup.tripEdit;
+        if (!_sup.tripEdit && _sup.tripMoved) { _sup.tripMoved = false; const r = tripGet('supRoute-' + c.id); supSaveIndex(x => { x.route = x.route || {}; x.route[c.id] = r; }).catch(() => {}); }
+      } else if (b.dataset.tr) {
+        const i = secs.indexOf(b.dataset.n), j = i + (b.dataset.tr === 'up' ? -1 : 1); if (!secs[j]) return;
+        const r = route.slice(), a = r.indexOf(secs[i]), z = r.indexOf(secs[j]); [r[a], r[z]] = [r[z], r[a]];
+        tripPut('supRoute-' + c.id, r); _sup.tripMoved = true;
+      } else return;
+      const sc = supScroller(el), y = sc.scrollTop; supRenderTrip(el); sc.scrollTop = y;
+    };
+    supBindCommon(el);
   }
   function supRenderHome(el) {
     const orders = (_sup.orders.orders || []).slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
@@ -13683,6 +13732,7 @@
         <div class="sup-c2"><b>${mapped}</b>/${items.length} matched${review ? ` · <span class="sup-warn">${review} to confirm</span>` : ''}</div>
         <div class="sup-btns">
           <button class="btn primary" data-sa="order" data-sid="${id}">${draft ? '✏️ CONTINUE' : '＋ NEW ORDER'}</button>
+          ${c.route && draft ? `<button class="btn primary" data-sa="trip" data-sid="${id}">🛒 SHOPPING LIST</button>` : ''}
           <button class="btn" data-sa="match" data-sid="${id}">🔗 MATCH${review ? ' (' + review + ')' : ''}</button>
           ${c.unit === 'kg' && !c.list.file ? '' : `<label class="btn sup-up" title="${c.list.file ? 'New price list' : 'Their order sheet'}">⬆ LIST<input type="file" accept=".xlsx,.xls" data-sup-upload="${id}" hidden></label>`}
         </div>
@@ -13907,7 +13957,8 @@
         <button class="btn primary" data-sa="send" ${t.n ? '' : 'disabled'}>SEND ›</button></div>
       <div class="sup-cover">Order enough for <select id="sup-cover">${[1, 2, 3, 4, 6, 8].map(w => `<option value="${w}"${w === cover ? ' selected' : ''}>${w} week${w > 1 ? 's' : ''}</option>`).join('')}</select>
         ${nSug ? `<button class="btn small" data-sa="fillsugg">FILL ${nSug} SUGGESTIONS</button>` : ''}
-        <button class="btn small" data-sa="addprod">＋ ADD A PRODUCT</button></div>
+        <button class="btn small" data-sa="addprod">＋ ADD A PRODUCT</button>
+        ${c.route ? '<button class="btn small" data-sa="trip">🛒 SHOPPING LIST</button>' : ''}</div>
       <div class="or-chips">${[['all', 'FULL LIST'], ['sugg', 'SUGGESTED ' + nSug], ['in', 'IN ORDER ' + t.n]].map(([f, l]) =>
         `<button class="${_sup.filter === f && !q ? 'on' : ''}" data-sf="${f}">${l}</button>`).join('')}</div>
       ${(() => { setTimeout(pinTop, 0); return ''; })()}<div class="sup-pin" id="sup-pin"><input id="sup-q" class="sup-search" placeholder="Search their list or our products…" value="${escapeHtml(_sup.q)}" autocomplete="off"></div>
@@ -14469,6 +14520,7 @@
         else if (a === 'match') { _sup.view = 'match'; _sup.linkK = null; _sup.linkSid = _sup.sid; _sup.matchQ = ''; _sup.listQ = ''; supRender(); }
         else if (a === 'matchlist') { _sup.linkK = null; _sup.matchQ = ''; supRender(); }
         else if (a === 'order' && _sup.view === 'match') { _sup.view = 'order'; _sup.linkK = null; _sup.matchQ = ''; supRender(); }
+        else if (a === 'trip') { _sup.view = 'trip'; _sup.tripEdit = false; supRender(); supScroller($('#sup-panel')).scrollTop = 0; }
         else if (a === 'send') supSend();
         else if (a === 'addprod') { _sup.view = 'addprod'; _sup.matchQ = ''; supRender(); }
         else if (a === 'addsup') {
