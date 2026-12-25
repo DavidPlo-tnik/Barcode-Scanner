@@ -2645,7 +2645,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v361</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v362</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3289,7 +3289,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v361</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v362</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -13809,6 +13809,12 @@
     if (!m) return null;
     return { q: +m[1], free: m[2] ? +m[2] : 0 };
   }
+  // our own photo first; without one, the supplier's photo of the same product
+  function supThumb(codes, it) {
+    const own = codes.length ? productThumbHtml(codes[0], 40) : '';
+    if (own && (/<img/i.test(own) || !it.img)) return own;
+    return it.img ? `<img class="sup-img" src="${escapeHtml(it.img)}" loading="lazy" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<span class="sup-noimg">?</span>';
+  }
   function supLineHtml(c, it, d, cover) {
     const codes = supCodes(c, it), l = d.lines[it.k], q = (l && l.q) || 0;
     const sg = supSuggest(c, it, cover);
@@ -13819,13 +13825,13 @@
     const margin = cost != null && our ? Math.round(100 * (our - cost) / our) : null;
     const posCost = p0[4];
     const costMove = cost != null && posCost && Math.abs(cost - posCost) > 0.05 * posCost;
-    const na = it.p == null && !c.noPrices;   // noPrices: a supplier that never lists prices (Tonsell): order by quantity anyway
+    const na = it.p == null && !c.noPrices && !c.openPrices;   // noPrices: a supplier that never lists prices (Tonsell): order by quantity anyway
     const per = it.unit === 'lb' ? '/lb' : it.unit === 'kg' ? '/kg' : '/u';
     return `<div class="sup-line${codes.length ? ' carried' : ''}${q ? ' in' : ''}${na ? ' na' : ''}" data-k="${escapeHtml(it.k)}"${codes.length ? ` data-peek="${escapeHtml(codes[0])}"` : ''}>
       <div class="sup-l1">
-        ${codes.length ? productThumbHtml(codes[0], 40) : it.img ? `<img class="sup-img" src="${escapeHtml(it.img)}" loading="lazy" alt="">` : '<span class="sup-noimg">?</span>'}
+        ${supThumb(codes, it)}
         <div class="sup-names"><b>${escapeHtml(ourName || it.d)}</b>${ourName ? `<small>${escapeHtml(it.d)}</small>` : ''}
-          <small>${c.unit === 'kg' ? (na ? '<span class="sup-bad">no price</span>' : supMoney(it.p) + '/kg' + (it.ou ? ' (' + supMoney(cost) + ' a piece)' : '')) : `${escapeHtml(it.b || '?')} per box${it.sku ? ' · #' + escapeHtml(it.sku) : ''} · ${na ? '<span class="sup-bad">no price on their list</span>' : it.p == null ? 'no prices from this supplier' : supMoney(it.p) + per + ' = ' + supMoney(it.p * (it.bn || 0)) + '/box'}`}${our ? ' · we sell ' + supMoney(our) : ''}${margin != null ? ` · <b class="${margin < 25 ? 'sup-bad' : 'sup-ok'}">${margin}%</b>` : ''}${it.n ? ` · <span class="sup-new">${escapeHtml(it.n)}</span>` : ''}</small>
+          <small>${c.unit === 'kg' ? (na ? '<span class="sup-bad">no price</span>' : supMoney(it.p) + '/kg' + (it.ou ? ' (' + supMoney(cost) + ' a piece)' : '')) : `${escapeHtml(it.b || '?')} per box${it.sku ? ' · #' + escapeHtml(it.sku) : ''} · ${na ? '<span class="sup-bad">no price on their list</span>' : it.p == null ? (c.openPrices ? 'price not known yet' : 'no prices from this supplier') : supMoney(it.p) + per + ' = ' + supMoney(it.p * (it.bn || 0)) + '/box'}`}${our ? ' · we sell ' + supMoney(our) : ''}${margin != null ? ` · <b class="${margin < 25 ? 'sup-bad' : 'sup-ok'}">${margin}%</b>` : ''}${it.n ? ` · <span class="sup-new">${escapeHtml(it.n)}</span>` : ''}</small>
           ${codes.length ? `<small>${cd0 ? `🍬 sold under ${escapeHtml(((DATA.products[cd0.base] || [])[0] || '').trim())} ${supMoney((DATA.products[cd0.base] || [])[1])} with other items: no sales of its own` : sg && sg.rate ? 'sells ' + (sg.rate >= 10 ? Math.round(sg.rate) : sg.rate.toFixed(1)) + (it.ou ? ' pcs' : it.unit !== 'ea' ? ' kg' : '') + '/wk' : 'no recent sales'}${sg && sg.last ? ' · last: ' + sg.last.qty + (c.unit === 'kg' ? ' kg ' : ' bx ') + sg.last.date.slice(5) : ''}${costMove ? ` · <span class="sup-warn">cost ${supMoney(cost)} vs POS ${supMoney(posCost)}</span>` : ''}</small>` : ''}
         </div>
         <div class="sup-right">
@@ -13916,7 +13922,7 @@
       supPaintTotals(el, c, supDraft(_sup.sid));
     };
     const setLine = (k, q, free, fa) => {
-      const it = byK[k]; if (!it || (it.p == null && !c.noPrices)) return;
+      const it = byK[k]; if (!it || (it.p == null && !c.noPrices && !c.openPrices)) return;
       const dd = supDraft(_sup.sid);
       q = Math.max(0, q | 0);
       if (fa) free = Math.floor(q / 10);
@@ -14097,7 +14103,7 @@
       ${Object.entries(o.lines).map(([k, l]) => {
         const codes = supCodes(c, byK[k] || { k }), r = l.recv != null ? l.recv : l.q + (l.free || 0);
         return `<div class="sup-line${r !== l.q ? ' diff' : ''}" data-k="${escapeHtml(k)}"${codes.length ? ` data-peek="${escapeHtml(codes[0])}"` : ''}><div class="sup-l1">
-          ${codes.length ? productThumbHtml(codes[0], 40) : (byK[k] || {}).img ? `<img class="sup-img" src="${escapeHtml(byK[k].img)}" loading="lazy" alt="">` : '<span class="sup-noimg">?</span>'}
+          ${supThumb(codes, byK[k] || {})}
           <div class="sup-names"><b>${escapeHtml(codes.length ? (supProd(codes[0]) || DATA.products[resolveCode(codes[0])] || [''])[0] : (byK[k] || {}).d || l.d)}</b><small>ordered ${supQtyText(l)} box${l.q + (l.free || 0) > 1 ? 'es' : ''}</small></div>
           ${ro ? `<b>${r}</b>` : `<div class="sup-step"><button data-rq="-1">−</button><span>${r}</span><button data-rq="1">＋</button></div>`}
         </div></div>`;
