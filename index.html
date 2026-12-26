@@ -2660,7 +2660,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v365</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v366</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3304,7 +3304,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v365</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v366</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -13984,7 +13984,7 @@
     const often = group(sort(list.filter(it => q || mine || !F[it.k].rare))), rare = q || mine ? [] : group(sort(list.filter(it => F[it.k].rare)));
     const day = l => l ? new Date(l + 'T12:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
     const row = it => {
-      const n = (d.lines[it.k] || {}).q || 0, f = F[it.k];
+      const n = (supDraft(c.id).lines[it.k] || {}).q || 0, f = F[it.k];   // always the live list: a save replaces the order object
       return `<div class="pl-row${n ? ' in' : ''}" data-k="${escapeHtml(it.k)}">${supThumb(it.img ? [] : supCodes(c, it), it)}
         <div class="pl-t"><b>${escapeHtml(it.d)}</b><span>${it.p != null ? supMoney(it.p * (it.bn || 1)) : 'price not known'}</span><small>${f.f ? `Bought ${f.f}× · last ${day(f.l)}${it.fu > 1 ? ` · usually ${it.fu}` : ''}` : 'Never bought yet'}</small></div>
         ${n ? `<div class="pl-q"><button data-pq="-1" aria-label="less">−</button><b>${n}</b><button data-pq="1" aria-label="more">+</button></div>` : `<button class="pl-add" data-pq="add">ADD</button>`}</div>`;
