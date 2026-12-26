@@ -293,6 +293,13 @@
   .pl-q { flex: none; display: flex; align-items: center; } .pl-q button { width: 42px; height: 46px; border-radius: 10px; border: 0; background: var(--accent); color: #000; font-size: 22px; font-weight: 700; } .pl-q b { min-width: 30px; text-align: center; font-size: 18px; }
   .pl-foot { position: sticky; bottom: 0; z-index: 4; display: flex; justify-content: space-between; align-items: center; background: var(--bg); border-top: 1px solid var(--border); margin: 14px -2px 0; padding: 10px 2px calc(10px + env(safe-area-inset-bottom)); } .pl-foot b { font-size: 20px; display: block; } .pl-foot small { color: var(--text-dim); font-size: 12px; } .pl-foot { gap: 16px; } .pl-foot .btn { flex: 1; max-width: 240px; padding: 14px 18px; font-size: 14px; }
   .pl-fin { margin-top: 22px; padding: 15px; }
+  #upd-pill { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 900; padding: 13px 20px; border-radius: 99px; border: 0; background: var(--accent); color: #000; font-size: 14px; font-weight: 800; box-shadow: 0 6px 24px rgba(0,0,0,.5); white-space: nowrap; }
+  #turn-note { display: none; }
+  @media (orientation: landscape) {
+    html.iphone:not(:has(#reports-overlay.open)) body > *:not(#turn-note) { visibility: hidden !important; }
+    html.iphone:not(:has(#reports-overlay.open)) body > *:not(#turn-note) * { visibility: hidden !important; }
+    html.iphone:not(:has(#reports-overlay.open)) #turn-note { display: flex; position: fixed; inset: 0; z-index: 9999; background: #0a0a0a; color: #fff; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; }
+  }
   .trip-sec { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 800; color: var(--accent); margin: 20px 2px 8px; }
   .trip-sec em { font-style: normal; font-size: 13px; color: var(--text-dim); } .trip-sec.ok, .trip-sec.ok em { color: #30d158; }
   .trip-sec button { width: 48px; height: 44px; margin-left: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 16px; } .trip-sec button:disabled { opacity: .25; }
@@ -2657,10 +2664,11 @@
 </style>
 </head>
 <body>
+<div id="turn-note">Turn the phone upright</div>
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v366</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v367</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3304,7 +3312,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v366</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v367</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -3585,6 +3593,57 @@
   // ============== DATA ==============
   let _dataTag = null;      // ETag of the data.json on screen (auto-reload compares against it)
   // something open / being typed in → don't reload under the user's fingers
+  const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let _dataLoadedAt = Date.now();
+  // new numbers arrived: redraw only when nobody would notice (top of the ECOM list, nothing open)
+  function softRedraw() {
+    const t = document.querySelector('.tab.active');
+    if (t && t.dataset.tab === 'ecom' && _posUnlocked && !appBusy() && window.scrollY < 80) renderEcom();
+  }
+
+  // ---- come back to the same screen after the app restarts (new version, or the phone closed it) ----
+  const SCR = 'lastScreen'; let _scrT = null, _scrReady = false, _curList = null;
+  function scrSave(why) {
+    if (!_scrReady) return;
+    try {
+      const t = document.querySelector('.tab.active'), open = id => { const e = document.getElementById(id); return !!e && e.classList.contains('open'); };
+      localStorage.setItem(SCR, JSON.stringify({ at: Date.now(), why: why || '', tab: t ? t.dataset.tab : 'scanner', y: Math.round(window.scrollY),
+        sup: { view: _sup.view, sid: _sup.sid, filter: _sup.filter, q: _sup.q, recvId: _sup.recvId },
+        ecom: { q: _ecomSearch, f: _ecomFilter, a: _ecomAisle, add: open('ecom-add-modal') ? _nlMode : '' }, or: { sel: _or.sel, view: _or.view },
+        list: open('list-detail-modal') ? _curList : null, prod: open('product-modal') ? currentProductCode : null }));
+    } catch (e) {}
+  }
+  const scrSoon = () => { clearTimeout(_scrT); _scrT = setTimeout(scrSave, 400); };
+  async function scrRestore() {
+    let s = null; try { s = JSON.parse(localStorage.getItem(SCR) || 'null'); } catch (e) {}
+    const now = Date.now(), start = () => {
+      _scrReady = true;
+      ['click', 'input', 'change'].forEach(n => document.addEventListener(n, scrSoon, true));
+      window.addEventListener('scroll', scrSoon, { passive: true });
+      window.addEventListener('pagehide', () => scrSave());
+    };
+    let last = 0; try { last = +localStorage.getItem('scrTry') || 0; } catch (e) {}
+    const fresh = s && now - s.at < (s.why === 'update' ? 12 * 36e5 : 10 * 6e4);
+    // restored less than 25 s ago and starting again: that screen may be the problem, start normally
+    if (!fresh || (s.why !== 'update' && now - last < 25000)) { try { localStorage.removeItem(SCR); } catch (e) {} start(); return; }
+    try { if (s.tab !== 'scanner' || s.list || s.prod) localStorage.setItem('scrTry', String(now)); s.why = ''; localStorage.setItem(SCR, JSON.stringify(s)); } catch (e) {}
+    try {
+      if (s.ecom) { _ecomSearch = s.ecom.q || ''; _ecomFilter = s.ecom.f || 'all'; _ecomAisle = s.ecom.a || ''; $('#ecom-search').value = _ecomSearch; }
+      if (s.or) { _or.sel = s.or.sel || null; _or.view = s.or.view || 'open'; }
+      if (s.sup && s.sup.sid && ['home', 'order', 'trip', 'receive'].includes(s.sup.view)) Object.assign(_sup, { view: s.sup.view, sid: s.sup.sid, filter: s.sup.filter || 'all', q: s.sup.q || '', recvId: s.sup.recvId });
+      const locked = !_posUnlocked && ['ecom', 'editor', 'promo', 'orders', 'suppliers'].includes(s.tab);
+      if (s.tab && s.tab !== 'scanner' && !locked) {
+        switchTab(s.tab); if (s.tab === 'search' && document.activeElement) setTimeout(() => document.activeElement.blur(), 80);
+        if (s.tab === 'ecom' && s.ecom && s.ecom.add) { _nlMode = s.ecom.add; $('#ecom-add-modal').classList.add('open'); ecomNotListed(); }
+      }
+      if (s.list) openListDetail(s.list);
+      if (s.prod) openProduct(s.prod);
+      // lists fill in over a moment: go back to the same height once it is there
+      if (s.y > 60) { let n = 0, moved = false; const stop = () => { moved = true; }; window.addEventListener('touchstart', stop, { once: true, passive: true });
+        const go = () => { if (moved || n++ > 24) return; window.scrollTo(0, s.y); if (Math.abs(window.scrollY - s.y) > 4) setTimeout(go, 250); }; setTimeout(go, 200); }
+    } catch (e) { console.warn('restore', e); }
+    start();
+  }
   function appBusy() {
     const a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -3644,6 +3703,7 @@
 
       loadbar('load', counted ? 'Loading catalogue…' : 'Loading catalogue…', counted ? 0 : null);
       DATA = counted ? await new Response(body).json() : await res.json();
+      _dataLoadedAt = Date.now();
 
       // live.json carries just the volatile dashboard slice (today's sales,
       // hourly, dept totals ~55 KB) and is refreshed every few minutes, while
@@ -3957,7 +4017,7 @@
         applyOverridesToProducts();
         showToast('Updated ✓');
         const active = document.querySelector('.tab.active');
-        if (active && !['editor', 'promo', 'count', 'lists', 'orders', 'suppliers'].includes(active.dataset.tab)) switchTab(active.dataset.tab);   // don't reset screens you are working in
+        softRedraw();   // never reset the screen you are working in
       }
     } catch (e) {
       showToast('Refresh failed', true);
@@ -4216,7 +4276,7 @@
       else { try { const lead = produceLeadOf(rc); const le = lead && cat.items[lead]; if (le && le.photos && le.photos[0]) photos = le.photos; } catch (e) {} }
     }
     if (photos && photos[0]) {
-      return `<img class="js-photo-thumb" data-full="${photoSrc(photos[0])}" style="width:${size}px;height:${size}px;border-radius:7px;object-fit:cover;background:var(--surface-2);flex-shrink:0;cursor:zoom-in;" src="${photoSrc(photos[0])}" loading="lazy" alt="">`;
+      return `<img class="js-photo-thumb" data-full="${photoSrc(photos[0])}" style="width:${size}px;height:${size}px;border-radius:7px;object-fit:cover;background:var(--surface-2);flex-shrink:0;cursor:zoom-in;" src="${thumbSrc(photos[0])}" loading="lazy" alt="">`;
     }
     return `<div style="width:${size}px;height:${size}px;border-radius:7px;border:1px dashed var(--border);flex-shrink:0;"></div>`;
   }
@@ -5066,7 +5126,7 @@
         const ent = inCat[resolveCode(r.code)] || inCat[r.code];
         const ph = ent && ent.photos && ent.photos[0];
         return `<div class="pm-rv" data-key="${escapeHtml(r.key)}">
-          <div class="pm-ph">${ph ? `<img src="${photoSrc(ph)}" loading="lazy" alt="">` : ''}</div>
+          <div class="pm-ph">${ph ? `<img src="${thumbSrc(ph)}" loading="lazy" alt="">` : ''}</div>
           <div class="pm-mid"><div class="pm-name">${escapeHtml(p ? String(p[0]).trim() : r.code)}</div><div class="pm-dates">${pmDeal(r.pp, r.pq)} · ends ${pmFmt(r.pe)}</div></div>
           <button class="pm-rv-b drop" data-rv="drop">DROP</button><button class="pm-rv-b keep" data-rv="keep">KEEP</button>
         </div>`;
@@ -5199,7 +5259,7 @@
                     (r.lk ? '<span class="pm-dot" title="Metro-locked">LOCK</span>' : '');
       return `<div class="pm-card${soon ? ' soon' : ''}" data-key="${escapeHtml(r.key)}" data-code="${escapeHtml(resolveCode(r.code))}">
         <div class="pm-row">
-          <div class="pm-ph">${ph ? `<img src="${photoSrc(ph)}" loading="lazy" alt="">` : ''}</div>
+          <div class="pm-ph">${ph ? `<img src="${thumbSrc(ph)}" loading="lazy" alt="">` : ''}</div>
           <div class="pm-mid">
             <div class="pm-name">${escapeHtml(name)}</div>
             <div class="pm-dates">${pmFmt(r.ps)} – ${pmFmt(r.pe)} · <span class="${soon ? 'pm-soon' : ''}">${when}</span></div>
@@ -6087,14 +6147,14 @@
     const c = u.cfg, multi = u.members.length > 1;
     const r0 = u.members[0];
     const thumbs = multi
-      ? `<div class="fl-stack">${u.members.slice(0, 3).map((m, k) => `<img src="${photoSrc(m.photos[0])}" style="--k:${k}" alt="">`).join('')}</div>`
-      : `<img class="fl-th" src="${photoSrc(r0.photos[0])}" alt="">`;
+      ? `<div class="fl-stack">${u.members.slice(0, 3).map((m, k) => `<img src="${thumbSrc(m.photos[0])}" style="--k:${k}" alt="">`).join('')}</div>`
+      : `<img class="fl-th" src="${thumbSrc(r0.photos[0])}" alt="">`;
     const deal = (r0.pq > 1 ? `${r0.pq}/` : '') + flyerMoney(r0.pp) + (r0.kg && r0.pq <= 1 ? '/kg' : '');
     const note = c.note != null && c.note !== '' ? c.note : flyerUnitNote(u, true);
     const photoPick = multi
       ? `<div class="fl-row fl-pick"><span class="fl-lbl">PHOTO</span>
            <button class="fl-chip ${!flyerPicked(u).length ? 'on' : ''}" data-hero="">ALL ${u.members.length}</button>
-           ${u.members.map(m => `<button class="fl-pickimg ${flyerPicked(u).includes(m.code) ? 'on' : ''}" data-hero="${m.code}" title="Tap the ones to show"><img src="${photoSrc(m.photos[0])}" alt=""></button>`).join('')}
+           ${u.members.map(m => `<button class="fl-pickimg ${flyerPicked(u).includes(m.code) ? 'on' : ''}" data-hero="${m.code}" title="Tap the ones to show"><img src="${thumbSrc(m.photos[0])}" alt=""></button>`).join('')}
            <span class="fl-picknote">${flyerPicked(u).length ? flyerPicked(u).length + ' of ' + u.members.length : 'tap photos to pick'}</span>
          </div>`
       : (r0.photos.length > 1 ? `<div class="fl-row"><span class="fl-lbl">PHOTO</span><button class="fl-chip ${!c.all ? 'on' : ''}" data-all="0">1</button><button class="fl-chip ${c.all ? 'on' : ''}" data-all="1">ALL ${r0.photos.length}</button></div>` : '');
@@ -8921,6 +8981,24 @@
 
   // ---- editor photo management (PIN-gated by virtue of living in the editor) ----
   const _freshPhotos = {};       // filename -> dataUrl, for just-uploaded images
+  // Lists use a 256 px copy (images/thumb). The full 2048 px photo decodes to ~16 MB each: a screen
+  // of them made iPhones run out of memory (white screen, then the app starts over).
+  function thumbSrc(fn) {
+    return _freshPhotos[fn] || `https://raw.githubusercontent.com/${GH.GH_OWNER}/${GH.GH_REPO}/${GH.GH_BRANCH}/images/thumb/${fn}`;
+  }
+  // a photo added a moment ago has no small copy yet: use the full one
+  document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && /\/images\/thumb\//.test(t.src)) t.src = t.src.replace('/images/thumb/', '/images/ecom/'); }, true);
+  function thumbUpload(path, b64) {
+    setTimeout(async () => {
+      try {
+        const im = new Image(); im.src = `data:image/${/\.jpe?g$/i.test(path) ? 'jpeg' : /\.png$/i.test(path) ? 'png' : 'webp'};base64,` + b64; await im.decode();
+        const k = Math.min(1, 256 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        await ghPutFile(path.replace('images/ecom/', 'images/thumb/'), c.toDataURL('image/jpeg', .8).split(',')[1], 'small photo');
+      } catch (e) { /* the list falls back to the full photo */ }
+    }, 12000);
+  }
   function photoSrc(fn) {
     return _freshPhotos[fn] ||
       `https://raw.githubusercontent.com/${GH.GH_OWNER}/${GH.GH_REPO}/${GH.GH_BRANCH}/images/ecom/${fn}`;
@@ -8987,7 +9065,7 @@
     list.innerHTML = entries.map(e => `
       <div class="candy-row" data-id="${escapeHtml(e.id)}">
         ${e.photos && e.photos[0]
-          ? `<img class="thumb js-photo-thumb" data-full="${photoSrc(e.photos[0])}" src="${photoSrc(e.photos[0])}" loading="lazy" alt="">`
+          ? `<img class="thumb js-photo-thumb" data-full="${photoSrc(e.photos[0])}" src="${thumbSrc(e.photos[0])}" loading="lazy" alt="">`
           : `<div class="thumb thumb-empty"></div>`}
         <input type="text" placeholder="Name (optional)" value="${escapeHtml(e.name || '')}" data-candy-name="${escapeHtml(e.id)}">
         <button type="button" class="btn small${e.oos ? ' is-out' : ''}" data-candy-oos="${escapeHtml(e.id)}" title="Out of stock toggle">${e.oos ? 'OUT' : 'IN'}</button>
@@ -10838,6 +10916,7 @@
       },
       body: JSON.stringify(body),
     });
+    if (r.ok && /^images\/ecom\//.test(path)) thumbUpload(path, base64Content);
     if (!r.ok) {
       const text = await r.text().catch(() => '');
       if (r.status === 401) {
@@ -11237,7 +11316,7 @@
 
     results.innerHTML = top.map(m => {
       const thumb = `<div class="search-thumb-wrap">` + (m.photo
-        ? `<img class="search-thumb js-photo-thumb" data-full="${photoSrc(m.photo)}" style="cursor:zoom-in;" src="${photoSrc(m.photo)}" loading="lazy" alt="">${m.nPhotos > 1 ? `<div class="ecom-photo-count">+${m.nPhotos - 1}</div>` : ''}`
+        ? `<img class="search-thumb js-photo-thumb" data-full="${photoSrc(m.photo)}" style="cursor:zoom-in;" src="${thumbSrc(m.photo)}" loading="lazy" alt="">${m.nPhotos > 1 ? `<div class="ecom-photo-count">+${m.nPhotos - 1}</div>` : ''}`
         : `<div class="search-thumb search-thumb-empty"></div>`) + `</div>`;
       if (m.scalePlu) {
         return `
@@ -11586,6 +11665,7 @@
   }
 
   function openListDetail(listId) {
+    _curList = listId;
     currentListId = listId;
     if (listId === '__mods__') {
       renderModsDetail();
@@ -16276,7 +16356,7 @@
     const aisle = !_aisleCfg ? '' : !r.pl.a ? '⚠ none' : aisleName(r.pl.a) + (r.pl.s ? ' › ' + r.pl.s : '') + (r.pl.ov ? ' ✎' : '');
     const stk = ecomStockState(code, r);
     $('#ecom-act-body').innerHTML = `
-      <div class="ex-act-head">${r.photo ? `<img src="${photoSrc(r.photo)}" alt="">` : '<div class="ex-noimg">NO PHOTO</div>'}
+      <div class="ex-act-head">${r.photo ? `<img src="${thumbSrc(r.photo)}" alt="">` : '<div class="ex-noimg">NO PHOTO</div>'}
         <div><b>${escapeHtml(r.name.trim())}</b><small>${r.price != null ? priceText(r.priceCode || r.code, r.price) + ' · ' : ''}${r.sizeText ? escapeHtml(r.sizeText) + ' · ' : ''}${yr}<br>${escapeHtml(r.code)}</small></div></div>
       <div class="ex-stock" id="ex-stock">
         <button class="st-in${stk.k === 'in' ? ' on' : ''}" data-st="in">✓ IN STOCK</button>
@@ -16453,7 +16533,7 @@
       <div class="ecom-row${r.oos ? ' oos' : ''}${r.alsoFrom ? ' also' : ''}" data-code="${r.code}">
         <div class="ecom-thumb-wrap">
           ${r.photo
-            ? `<img class="ecom-thumb js-photo-thumb" data-full="${photoSrc(r.photo)}" src="${photoSrc(r.photo)}" loading="lazy" alt="">${r.nPhotos > 1 ? `<span class="ecom-photo-count">+${r.nPhotos - 1}</span>` : ''}`
+            ? `<img class="ecom-thumb js-photo-thumb" data-full="${photoSrc(r.photo)}" src="${thumbSrc(r.photo)}" loading="lazy" alt="">${r.nPhotos > 1 ? `<span class="ecom-photo-count">+${r.nPhotos - 1}</span>` : ''}`
             : `<div class="ecom-thumb-empty" data-eact="studio" data-code="${r.code}">✨<br>ADD<br>PHOTO</div>`}
         </div>
         <div class="ecom-main">
@@ -16486,7 +16566,7 @@
         ${kids.map(e => {
           const ph = e.photos && e.photos[0];
           return `<div class="ecom-kid${e.oos ? ' oos' : ''}" data-kcode="${escapeHtml(r.code)}" data-kid="${escapeHtml(e.id)}">
-            ${ph ? `<img class="kid-thumb js-photo-thumb" data-full="${photoSrc(ph)}" src="${photoSrc(ph)}" loading="lazy" alt="">` : '<div class="kid-thumb empty">NO<br>PHOTO</div>'}
+            ${ph ? `<img class="kid-thumb js-photo-thumb" data-full="${photoSrc(ph)}" src="${thumbSrc(ph)}" loading="lazy" alt="">` : '<div class="kid-thumb empty">NO<br>PHOTO</div>'}
             <div class="kid-name${(e.name || '').trim() ? '' : ' unnamed'}">${escapeHtml((e.name || '').trim() || '(no name yet)')}</div>
             ${_aisleCfg ? aisleChip(aisleOfKid(r.code, e), r.code, e.id, true) : ''}
             <button class="ecom-stock${e.oos ? ' out' : ''}" data-kid-oos="${escapeHtml(e.id)}" data-kcode="${escapeHtml(r.code)}">${e.oos ? 'OUT' : 'IN'}</button>
@@ -16525,7 +16605,14 @@
     const cat = _ecomCatalog || { items: {} }, skip = cat.skip || {}, weeks = DATA.weeks || [];
     const inCat = new Set(Object.keys(cat.items).map(c => resolveCode(c)).concat(Object.keys(cat.items)));
     if (_editData) for (const [lead, fam] of Object.entries(cat.produce || {})) { try { produceFamily(lead, fam).members.forEach(m => inCat.add(m)); } catch (e) {} }
-    const res = { new: [], sell: [], skip: [] };
+    const res = { new: [], sell: [], nopic: [], skip: [] };
+    for (const code in cat.items) {                   // already on the website, but without a picture
+      const e = cat.items[code], rc = resolveCode(code), fam = (cat.produce || {})[code], arr = DATA.products[rc] || [];
+      if ((e.photos || []).length || (_upPending[code] || []).length || (cat.candyGroups || {})[code] || (cat.candyGroups || {})[rc] || !(arr[0] || fam)) continue;
+      const wq = (DATA.sales[rc] || {}).wq || [];
+      res.nopic.push({ code, name: fam ? fam.title : arr[0], price: arr[1], oos: !!e.oos, q8: wq.slice(-8).reduce((a, b) => a + (b || 0), 0), val: wq.slice(-8).reduce((a, b) => a + (b || 0), 0) * (arr[1] || 0) });
+    }
+    res.nopic.sort((a, b) => a.oos - b.oos || b.val - a.val);
     for (const code in DATA.products) {
       const arr = DATA.products[code];
       if (!arr[0] || !(arr[1] > 0) || inCat.has(code) || NL_NEVER[String(arr[2])]) continue;
@@ -16549,15 +16636,15 @@
     const all = ecomNotListedRows(), list = all[_nlMode] || [];
     const tab = (m, l) => `<button class="btn small${_nlMode === m ? ' primary' : ''}" data-nl="${m}">${l} ${all[m].length}</button>`;
     let wk = null;
-    box.innerHTML = `<div style="font-size:13px;color:var(--text-dim);margin:2px 0 8px;">Selling in the store, not on the website</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">${tab('new', 'NEW')}${tab('sell', 'ALL SELLING')}${tab('skip', 'NOT FOR SITE')}</div>`
+    box.innerHTML = `<div style="font-size:13px;color:var(--text-dim);margin:2px 0 8px;">${_nlMode === 'nopic' ? 'On the website, but with no picture · best sellers first' : 'Selling in the store, not on the website'}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">${tab('new', 'NEW')}${tab('sell', 'ALL SELLING')}${tab('nopic', '📷 NO PICTURE')}${tab('skip', 'NOT FOR SITE')}</div>`
       + (list.slice(0, _nlMax).map(m => {
         const head = _nlMode === 'new' && m.first !== wk ? `<div class="batch-section-label">FIRST SOLD · WEEK ENDING ${escapeHtml(wk = m.first)}</div>` : '';
         return head + `<div class="search-row" data-nlrow="${m.code}" data-peek="${m.code}">
           ${productThumbHtml(m.code, 38)}
           <div style="flex:1;min-width:0;"><div class="name">${escapeHtml(m.name)}</div>
-          <div class="code">${m.code} · ${escapeHtml(productSizeText(m.code) || 'no size')} · ${fmtMoney(m.price)} · ${Math.round(m.q8 * 10) / 10} sold</div></div>
-          ${_nlMode === 'skip' ? `<button class="btn small" data-nlback="${m.code}">BRING BACK</button>`
+          <div class="code">${m.code} · ${escapeHtml(productSizeText(m.code) || 'no size')} · ${fmtMoney(m.price)} · ${Math.round(m.q8 * 10) / 10} sold${m.oos ? ' · <span style="color:var(--bad)">out of stock</span>' : ''}</div></div>
+          ${_nlMode === 'nopic' ? `<button class="btn small primary" data-nlpic="${m.code}">✨ PHOTO</button>` : _nlMode === 'skip' ? `<button class="btn small" data-nlback="${m.code}">BRING BACK</button>`
             : `<button class="btn small" data-nlskip="${m.code}" aria-label="Not for the website" title="Not for the website">✕</button>
           <button class="btn small primary" data-nladd="${m.code}">+ ADD</button>`}
         </div>`; }).join('') || '<div class="empty-state">NOTHING HERE</div>')
@@ -16574,6 +16661,11 @@
       nb.addEventListener('click', e => { e.stopPropagation(); try { studioOpen(code, img => ecomSavePhoto(code, img)); } catch (err) { showToast('Studio: ' + err.message, true); } });
     });
     const setSkip = async (code, v) => { try { await mutateEcomCatalog(c => { c.skip = c.skip || {}; if (v) c.skip[code] = 1; else delete c.skip[code]; }); } catch (e) { showToast(e.message, true); return false; } return true; };
+    on('[data-nlpic]', b => { const code = b.dataset.nlpic; try { studioOpen(code, async img => {
+      await ecomSavePhoto(code, img);
+      const r = box.querySelector(`[data-nlrow="${CSS.escape(code)}"]`); if (r) r.remove();
+      const t = box.querySelector('[data-nl="nopic"]'); if (t) t.textContent = '📷 NO PICTURE ' + ecomNotListedRows().nopic.length;
+    }); } catch (err) { showToast('Studio: ' + err.message, true); } });
     on('[data-nlskip]', async b => { if (await setSkip(b.dataset.nlskip, true)) { b.closest('.search-row').remove(); showToast('WON\'T SHOW AGAIN'); } });
     on('[data-nlback]', async b => { if (await setSkip(b.dataset.nlback, false)) ecomNotListed(); });
   }
@@ -18454,14 +18546,21 @@
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!hadSW) { hadSW = true; return; }     // first install taking control: nothing old on screen
         if (reloading) return;
-        const go = () => {
-          if (reloading) return;
-          if (!document.hidden && appBusy()) { setTimeout(go, 5000); return; }
-          reloading = true; location.reload();
-        };
-        go();
+        // Never reload while someone is looking: do it when the app goes to the background,
+        // or when they tap the pill. The same screen comes back either way.
+        const now = () => { if (reloading) return; reloading = true; scrSave('update'); location.reload(); };
+        const free = () => !appBusy() && !Object.keys(_sup.dirty || {}).length && !_sup.saving;   // nothing half done or still saving
+        if (document.hidden && free()) { now(); return; }
+        document.addEventListener('visibilitychange', () => { if (document.hidden && free()) now(); });
+        if (!document.getElementById('upd-pill')) {
+          const b = document.createElement('button'); b.id = 'upd-pill'; b.textContent = '⟳ New version · tap to update';
+          b.addEventListener('click', () => { if (Object.keys(_sup.dirty || {}).length || _sup.saving) { showToast('Still saving, try again in a moment', true); return; } now(); }); document.body.appendChild(b);
+        }
       });
     }
+
+    // iPhones ignore the "portrait only" setting: sideways, hide the app behind a note instead of redrawing it all
+    if (IS_IOS && Math.min(screen.width, screen.height) < 600) document.documentElement.classList.add('iphone');
 
     bindCountEvents();
 
@@ -18580,13 +18679,15 @@
         const tag = r.ok && (r.headers.get('etag') || r.headers.get('last-modified'));
         if (!tag || !_dataTag || tag === _dataTag) return;
         if (appBusy()) return;                      // try again next round
-        const tab = (document.querySelector('.tab.active') || {}).dataset;
+        // iPhone: loading the whole catalogue a second time can use up its memory and restart the app.
+        // Prices, stock and sales already come through the small files; take the big one twice a day.
+        if (IS_IOS && Date.now() - _dataLoadedAt < 6 * 36e5) return;
         const ok = await loadData();
         await Promise.all([fetchEditData(true).catch(() => null), fetchOverrides(true).catch(() => null)]);
         if (ok) {
           clearConfirmedPending(); applyOverridesToProducts(); await applyLiveSlice();
           // re-draw the current screen unless it is one where you work on a form
-          if (tab && !['editor', 'promo', 'count', 'lists', 'orders', 'suppliers'].includes(tab.tab) && !appBusy()) switchTab(tab.tab);
+          softRedraw();
           showToast('Prices updated ✓');
         }
       } catch { /* offline — next round */ } finally { _autoBusy = false; }
@@ -18605,7 +18706,7 @@
       if (got && DATA.updated_at !== before) {
         // re-render whichever view is showing so the new numbers appear
         const active = document.querySelector('.tab.active');
-        if (active && !['editor', 'promo', 'count', 'lists', 'orders', 'suppliers'].includes(active.dataset.tab)) switchTab(active.dataset.tab);   // don't reset screens you are working in
+        softRedraw();   // never reset the screen you are working in
         // reports overlay has its own header stamp + tables
         if (document.getElementById('reports-overlay').classList.contains('open')) {
           renderReport();
@@ -20404,7 +20505,7 @@ analytics.subscribe('checkout_completed', (ev) => mdCheckout('done', ev));
   }
 
 
-  init();
+  init().then(scrRestore, scrRestore);
 })();
 </script>
 </body>
