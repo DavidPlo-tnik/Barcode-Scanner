@@ -225,6 +225,12 @@
   .sc-last { display: block; color: var(--text-faint); font-size: 11px; margin-top: 3px; }
   .sc-cnt { width: 92px; padding: 8px; border-radius: 8px; border: 1px solid #ffb020; background: var(--surface-2); color: var(--text); font-size: 16px; }
   .sc-q { width: 100%; margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 15px; }
+  .sc-area { display: flex; align-items: center; gap: 10px; padding: 13px 12px; margin-top: 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); cursor: pointer; scroll-margin-top: 62px; }
+  .sc-area > span { color: var(--text-dim); width: 14px; } .sc-area b { flex: 1; min-width: 0; font-size: 15px; } .sc-area small { display: block; font-weight: 400; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .sc-area i { font-style: normal; font-weight: 700; font-size: 13px; min-width: 26px; text-align: center; padding: 4px 6px; border-radius: 13px; background: var(--surface-2); }
+  .sc-area.on { border-color: #ffb020; margin-bottom: 8px; } .sc-area.on i { background: #ffb020; color: #000; }
+  .sc-area.quiet { opacity: .6; } .sc-area.done { opacity: .5; cursor: default; padding: 9px 12px; } .sc-area.done > span { color: var(--good, #2ecc71); } .sc-area.done small { margin: 0; }
+  .sc-spot { display: inline-block; margin-top: 5px; padding: 3px 0; background: none; border: 0; color: var(--text-faint); font-size: 11px; } .sc-spotsel { margin-top: 6px; max-width: 100%; font-size: 16px; padding: 6px; border-radius: 8px; background: var(--surface-2); color: var(--text); border: 1px solid #ffb020; }
   .sc-stale summary { cursor: pointer; list-style: none; } .sc-stale summary::-webkit-details-marker { display: none; } .sc-stale summary::before { content: '▸ '; } .sc-stale[open] summary::before { content: '▾ '; }
   .sc-done { text-align: center; color: var(--text-dim); padding: 30px 10px; }
   .or-modal { position: fixed; inset: 0; z-index: 162; background: rgba(0,0,0,.6); display: none; }
@@ -2668,7 +2674,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v367</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v368</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3312,7 +3318,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v367</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v368</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -15506,7 +15512,7 @@
   //  stock on the site that are selling again at the register. "In stock" answers are shared
   //  (pos/stock_checks.json) and quiet the item until it goes silent again after the check.
   // ════════════════════════════════════════════════════════════════
-  const _sc = { checks: null, sha: null, list: null, busy: {}, pend: {}, flushing: false, err: null, ecomDirty: false, q: '' };
+  const _sc = { map: null, spots: {}, open: null, checks: null, sha: null, list: null, busy: {}, pend: {}, flushing: false, err: null, ecomDirty: false, q: '' };
   const SC_FILE = 'pos/stock_checks.json';
   // Answers: in | low (with a count) | out, and for items shown as out on the site: back | still.
   // Applied on screen at once and saved in the background, all waiting ones in one go.
@@ -15527,7 +15533,10 @@
     const r = a.act === 'out' || a.act === 'still' ? 'out' : a.act === 'low' ? 'low' : 'in';
     const o = { at: a.at, r };
     if (r === 'low') o.q = a.q;
+    if (a.s) o.s = 1;            // answer to a suggestion (not typed in the search box)
     if (a.by) o.by = a.by;
+    if (a.g) o.g = a.g;          // in stock although silent this long (normal days): that silence is normal for this item
+    if (a.b) o.b = 1;            // answer about an item already marked out (says nothing about how good the guesses are)
     if (a.auto) o.auto = 1;
     return o;
   }
@@ -15586,20 +15595,59 @@
   }
   function scDayFrac() { const now = new Date(); return scDayFracAt(now.getHours() + now.getMinutes() / 60); }
   async function scLoadChecks() {
-    try { const { json, sha } = await ghGetJsonAndSha(SC_FILE); _sc.checks = (json && json.items) || {}; _sc.sha = sha; }
+    try { const { json, sha } = await ghGetJsonAndSha(SC_FILE); _sc.checks = (json && json.items) || {}; _sc.spots = Object.assign((json && json.spots) || {}, _sc.spotNew || {}); _sc.sha = sha; }
     catch (e) { _sc.checks = _sc.checks || {}; }
   }
+  // ── where things are in the store ──
+  // pos/shelf_map.json: areas + shelf position (from the shelf-by-shelf count of June 2026, the rest worked out
+  // from the same brand/type). An item moved by hand (📍) is kept in stock_checks.json "spots" and wins.
+  async function scLoadMap() {
+    if (_sc.map) return;
+    try { const { json } = await ghGetJsonAndSha('pos/shelf_map.json'); if (json && json.areas) _sc.map = json; } catch (e) {}
+  }
+  const scAreaName = (id) => { const a = ((_sc.map || {}).areas || []).find(x => x.id === id); return a ? a.name : 'Other'; };
+  function scPlace(code) {   // -> [area, position on the shelf]
+    const m = _sc.map; if (!m) return ['', 0];
+    const hit = m.items[code];
+    if (_sc.spots[code]) return [_sc.spots[code], hit && hit[0] === _sc.spots[code] ? hit[1] : 9999];
+    if (hit) return hit;
+    const w = (c) => String((DATA.products[resolveCode(c)] || [])[0] || '').trim().split(/\s+/)[0].toUpperCase();
+    const a = _aisleCfg ? aisleOfItem(code).a : null, def = m.def[a] || '';
+    if (/^(chocolats|conserves|grignotines|sauces|epices|epicerie-base|tartinades|the-cafe)$/.test(a || '')) {   // new dry item: where its brand is
+      if (!_sc.brand) { _sc.brand = {}; for (const c in m.items) { const k = w(c); (_sc.brand[k] = _sc.brand[k] || []).push(m.items[c]); } }
+      const L = _sc.brand[w(code)] || [], n = {}; L.forEach(x => { n[x[0]] = (n[x[0]] || 0) + 1; });
+      const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
+      if (top && L.length >= 2 && n[top] / L.length >= 0.7) return [top, L.find(x => x[0] === top)[1]];
+    }
+    return [def, 9999];
+  }
+  // how often a suggested item was really out or low, per area: learned from the answers
+  function scRates() {
+    const n = {}, m = _sc.map || { prior: {}, since: '' }; let N = 0, O = 0;
+    const add = (a, k, o) => { n[a] = n[a] || [0, 0]; n[a][0] += k; n[a][1] += o; N += k; O += o; };
+    for (const a in m.prior) add(a, m.prior[a][0], m.prior[a][1]);
+    for (const c in _sc.checks) { const x = _sc.checks[c]; if (x.b || x.auto || !x.s || x.at < m.since) continue; add(scPlace(c)[0], 1, x.r === 'in' ? 0 : 1); }
+    const all = N ? O / N : 0.3;
+    return (a) => { const x = n[a] || [0, 0]; return (x[1] + all * 8) / (x[0] + 8); };
+  }
+  async function scMoveSpot(code, area) {
+    _sc.spots[code] = area; (_sc.spotNew = _sc.spotNew || {})[code] = area;
+    try { await scSaveChecks([]); showToast('MOVED TO ' + scAreaName(area).toUpperCase()); }
+    catch (e) { showToast('Not saved: ' + ((e && e.message) || e), true); }
+  }
+
   async function scSaveChecks(batch) {   // batch: [{code, act, at, q?, by?, auto?}, …]
     for (let a = 0; a < 5; a++) {
       let doc = { items: {} }, sha = null;
       const r0 = await ghGetJsonAndSha(SC_FILE); if (r0.json) doc = r0.json; sha = r0.sha;
       doc.items = doc.items || {};
       batch.forEach(b => { doc.items[b.code] = scCheckOf(b); });
+      const mv = Object.assign({}, _sc.spotNew || {}); if (Object.keys(mv).length) doc.spots = Object.assign(doc.spots || {}, mv);
       // keep the file small: forget answers older than 60 days (a LOW count is kept while it is still counting down)
       const old = new Date(Date.now() - 60 * 864e5).toISOString();
       for (const k in doc.items) if ((doc.items[k].at || '') < old && doc.items[k].r !== 'low') delete doc.items[k];
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(doc))));
-      try { await ghPutFile(SC_FILE, b64, 'stock check (' + batch.length + ')', sha); _sc.checks = doc.items; scOverlay(null); return; }
+      try { await ghPutFile(SC_FILE, b64, 'stock check (' + batch.length + ')', sha); _sc.checks = doc.items; _sc.spots = Object.assign({}, doc.spots || {}, _sc.spots); for (const k in mv) if (_sc.spotNew[k] === mv[k]) delete _sc.spotNew[k]; scOverlay(null); return; }
       catch (e) { if (e.isConflict && a < 4) { await new Promise(r => setTimeout(r, 300 * (a + 1))); continue; } throw e; }
     }
   }
@@ -15666,6 +15714,7 @@
     const cat = await fetchEcomCatalog(true);
     if (!_editData) await fetchEditData();
     if (!_sc.checks) await scLoadChecks();
+    await scLoadMap();
     try { if (typeof supLoad === 'function' && (!_sup.orders)) await supLoad(); } catch (e) {}
     scOverlay(cat);
     const dates = (DATA.last_14_days || []).slice(-14), today = scToday();
@@ -15742,7 +15791,8 @@
       if (before.length >= 6) p = before.filter(x => x > 0).length / before.length;
       else { const weighed = !!(_editData.items[resolveCode(code)] || {}).bal; const perDay = (weighed ? rate / 0.4 : rate) / 7; p = 1 - Math.exp(-perDay); }
       p = Math.min(p, 0.97);
-      const P = gap > 0 ? Math.pow(1 - p, gap) : 1;
+      const known = ck && ck.r === 'in' && ck.g && gap <= ck.g;   // it was on the shelf after a silence at least this long
+      const P = gap > 0 && !known ? Math.pow(1 - p, gap) : 1;
       const dl = scDelivery(code, dq, dates);
       const reasons = [];
       let score = 0, level = '';
@@ -15769,14 +15819,15 @@
       }
       if (!reasons.length) return;
       const price = arr[1] || 0;
-      out.push({ code, name, why: reasons.join(' '), level, score: score + Math.log(1 + rate * price) * 0.5, rate, stale: quietDays >= 9 && !(dl && !dl.old && dl.share >= 0.75), last });
+      out.push({ code, name, why: reasons.join(' '), level, gap: Math.round(gap * 10) / 10, worth: rate * price, score: score + Math.log(1 + rate * price) * 0.5, rate, stale: quietDays >= 9 && !(dl && !dl.old && dl.share >= 0.75), last });
     });
     out.sort((a, b) => b.score - a.score);
     back.sort((a, b) => b.score - a.score);
     auto.sort((a, b) => b.score - a.score);
     low.sort((a, b) => b.score - a.score);
     // fresh silences first (just ran out); long ones (9+ days: out for a while, seasonal or discontinued) apart
-    _sc.list = { out: out.filter(r => !r.stale).slice(0, 50), stale: out.filter(r => r.stale).slice(0, 40), back, auto, low, at: Date.now() };
+_sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r => r.stale).slice(0, 40), back, auto, low, at: Date.now() };
+    _sc.open = null; _sc.areaOrder = null;
     // a LOW count that has run down: out of stock on the site now, by itself (any phone that opens the app does it)
     if (autoNow.length && GH_HAS_TOKEN) {
       const at = new Date().toISOString();
@@ -15809,12 +15860,12 @@
       : kind === 'auto' ? '<span class="sc-tag bad">AUTO OUT</span>'
       : kind === 'low' ? '<span class="sc-tag low">LOW</span>'
       : kind === 'find' ? ''
-      : r.level === 'bad' ? '<span class="sc-tag bad">LIKELY OUT</span>' : '<span class="sc-tag warn">CHECK</span>';
+      : '';
     const acts = kind === 'back' || kind === 'auto'
       ? `<button class="sc-in" data-sc="back" data-code="${r.code}">✓ BACK IN STOCK</button><button class="sc-low" data-sc="low" data-code="${r.code}">BACK, BUT LOW</button><button data-sc="still" data-code="${r.code}">STILL OUT</button>`
       : `<button class="sc-in" data-sc="in" data-code="${r.code}">✓ IN STOCK</button><button class="sc-low" data-sc="low" data-code="${r.code}">LOW</button><button class="sc-out" data-sc="out" data-code="${r.code}">✗ OUT</button>`;
-    return `<div class="sc-row${r.level === 'bad' || kind === 'auto' ? ' hi' : ''}" data-row="${r.code}" data-peek="${r.code}">${productThumbHtml(r.code, 48)}
-      <div class="sc-main"><b>${escapeHtml(r.name)}</b><small>${tag}${escapeHtml(r.why || '')}</small>${scLastLine(r.last)}</div>
+    return `<div class="sc-row${kind === 'auto' ? ' hi' : ''}" data-row="${r.code}" data-peek="${r.code}" data-kind="${kind}">${productThumbHtml(r.code, 48)}
+      <div class="sc-main"><b>${escapeHtml(r.name)}</b><small>${tag}${escapeHtml(r.why || '')}</small>${scLastLine(r.last)}${_sc.map ? `<button class="sc-spot" data-scspot="${r.code}">📍 ${kind === 'find' ? escapeHtml(scAreaName(scPlace(r.code)[0])) : 'wrong aisle?'}</button>` : ''}</div>
       <div class="sc-acts">${acts}</div></div>`;
   }
   // look up any website item (name or barcode) to mark it, from the shelf
@@ -15842,18 +15893,35 @@
     const m = $('#sc-modal'); if (!m || !m.classList.contains('open')) return;
     const L = _sc.list || { out: [], stale: [], back: [], auto: [], low: [] };
     L.auto = L.auto || []; L.low = L.low || [];
-    const none = !L.out.length && !L.back.length && !L.auto.length && !L.low.length;
-    const body = (none ? `<div class="sc-done">✓ Nothing to check right now.</div>` : '')
-        + (L.auto.length ? `<div class="sc-sec bad">AUTO-MARKED OUT · CHECK EVERY DAY (${L.auto.length})</div>` + L.auto.map(r => scRow(r, 'auto')).join('') : '')
-        + (L.out.length ? `<div class="sc-sec">CHECK THE SHELF TODAY (${L.out.length})</div>` + L.out.map(r => scRow(r, 'out')).join('') : '')
-        + (L.low.length ? `<div class="sc-sec">RUNNING LOW (${L.low.length}) · counted, going down with the sales</div>` + L.low.map(r => scRow(r, 'low')).join('') : '')
-        + (L.back.length ? `<div class="sc-sec">MARKED OUT ON THE WEBSITE (${L.back.length})</div>` + L.back.map(r => scRow(r, 'back')).join('') : '')
-        + (L.stale.length ? `<details class="sc-stale"><summary class="sc-sec">QUIET FOR 9+ DAYS (${L.stale.length}) · out for a while, seasonal or discontinued?</summary>` + L.stale.map(r => scRow(r, 'out')).join('') + `</details>` : '');
+    // one list per area of the store, everything about that area together; most worth walking to first.
+    // The order is fixed while the sheet is open, so nothing jumps around during the walk.
+    const rate = scRates(), G = {};
+    const put = (r, kind) => { const [a, pos] = scPlace(r.code); const g = G[a] = G[a] || { id: a, rows: [], old: [], score: 0 };
+      if (kind === 'stale') { g.old.push(Object.assign({ pos, kind: 'out' }, r)); return; }
+      const p = kind === 'out' ? rate(a) : kind === 'low' ? (r.score > -1 ? 0.8 : r.score > -2 ? 0.4 : 0.05) : r.score >= 50 ? 0.9 : 0.3;
+      g.score += p * (1 + 0.3 * Math.log(1 + (r.worth || 0)));
+      g.rows.push(Object.assign({ pos, kind }, r)); };
+    L.auto.forEach(r => put(r, 'auto')); L.out.forEach(r => put(r, 'out')); L.back.forEach(r => put(r, 'back')); L.low.forEach(r => put(r, 'low')); L.stale.forEach(r => put(r, 'stale'));
+    if (!_sc.areaOrder) _sc.areaOrder = Object.values(G).sort((x, y) => y.score - x.score || y.old.length - x.old.length).map(g => g.id);
+    Object.keys(G).forEach(a => { if (!_sc.areaOrder.includes(a)) _sc.areaOrder.push(a); });
+    if (_sc.open == null) _sc.open = _sc.areaOrder.find(a => G[a] && G[a].rows.length) || '-';
+    const total = Object.values(G).reduce((n, g) => n + g.rows.length, 0);
+    const body = (total ? '' : `<div class="sc-done">✓ Nothing to check right now.</div>`) + _sc.areaOrder.map(a => {
+      const g = G[a];
+      if (!g) return `<div class="sc-area done"><span>✓</span><b>${escapeHtml(scAreaName(a))}</b><small>done</small></div>`;
+      const on = _sc.open === a;
+      g.rows.sort((x, y) => x.pos - y.pos || y.score - x.score);
+      const n = g.rows.length, cnt = (f) => g.rows.filter(f).length;
+      const may = cnt(r => r.kind === 'out'), lo = cnt(r => r.kind === 'low'), was = n - may - lo;
+      const sub = n ? [may ? `${may} may be out` : '', lo ? `${lo} running low` : '', was ? `${was} marked out, back in?` : ''].filter(Boolean).join(' · ') : 'only old ones';
+      return `<div class="sc-area${on ? ' on' : ''}${n ? '' : ' quiet'}" data-scarea="${escapeHtml(a)}"><span>${on ? '▾' : '▸'}</span><b>${escapeHtml(scAreaName(a))}${sub ? `<small>${sub}</small>` : ''}</b><i>${n || g.old.length}</i></div>`
+        + (on ? `<div class="sc-list">${g.rows.map(r => scRow(r, r.kind)).join('')}${g.old.length ? `<details class="sc-stale"${n ? '' : ' open'}><summary class="sc-sec">NOT SOLD IN 9+ DAYS (${g.old.length}) · gone, or seasonal?</summary>${g.old.map(r => scRow(r, 'out')).join('')}</details>` : ''}</div>` : '');
+    }).join('');
     const wasOpen = !!(m.querySelector('details.sc-stale') || {}).open, keepY = m.querySelector('.or-sheet') ? m.querySelector('.or-sheet').scrollTop : 0;
     m.innerHTML = `<div class="or-sheet"><div class="or-mh"><button class="or-x" id="sc-x">✕</button><b>📋 Stock check</b><span class="sc-status" id="sc-status"></span><button class="or-x" id="sc-re" title="Refresh">↻</button></div>
       <input id="sc-q" class="sc-q" type="search" placeholder="Another item? Type its name or barcode…" autocomplete="off" value="${escapeHtml(_sc.q || '')}">
       <div id="sc-found"></div>
-      <p class="sc-intro"><b>IN STOCK</b> = plenty. <b>LOW</b> = type how many are left; the app counts down with the sales and marks it out by itself. <b>OUT</b> = sold out on the website.</p>${body}</div>`;
+      ${total ? `<p class="sc-intro">${total} to check. The aisle most worth the walk is first.</p>` : ''}${body}</div>`;
     $('#sc-x').onclick = scClose;
     $('#sc-re').onclick = () => { _sc.checks = null; scOpen(); };
     const qi = $('#sc-q'); qi.oninput = () => { _sc.q = qi.value; scFindPaint(); };
@@ -15863,6 +15931,15 @@
     scStatus();
     // one handler for the whole sheet: the answer shows at once, saving happens in the background
     m.querySelector('.or-sheet').onclick = (ev) => {
+      const ar = ev.target.closest('[data-scarea]');
+      if (ar) { _sc.open = _sc.open === ar.dataset.scarea ? '-' : ar.dataset.scarea; scRender(); const h = m.querySelector('.sc-area.on'); if (h) h.scrollIntoView({ block: 'start' }); return; }
+      const sp = ev.target.closest('[data-scspot]');
+      if (sp) {   // choose the right aisle, right in the row
+        const c = sp.dataset.scspot, sel = document.createElement('select'); sel.className = 'sc-spotsel';
+        sel.innerHTML = _sc.map.areas.map(a => `<option value="${a.id}"${a.id === scPlace(c)[0] ? ' selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
+        sel.onchange = () => { scMoveSpot(c, sel.value); scRender(); };
+        sp.replaceWith(sel); sel.focus(); return;
+      }
       const ok = ev.target.closest('[data-scok]');
       if (ok) {
         const row = ok.closest('.sc-row'), inp = row && row.querySelector('.sc-cnt'), v = inp ? parseFloat(String(inp.value).replace(',', '.')) : NaN;
@@ -15885,17 +15962,30 @@
   }
   function scAnswer(code, act, row, q) {
     const m = $('#sc-modal');
+    const kind = row && row.dataset.kind, src = ['out', 'stale'].map(k => (_sc.list[k] || []).find(r => r.code === code)).find(Boolean), old = (_sc.checks || {})[code];
     _sc.pend[code] = { act, at: new Date().toISOString(), by: scWho() };
+    if (kind === 'back' || kind === 'auto') _sc.pend[code].b = 1;
+    else if (src) _sc.pend[code].s = 1;
+    if (act === 'in' && src && src.gap) _sc.pend[code].g = Math.min(12, Math.max(src.gap, (old && old.r === 'in' && old.g) || 0));
     if (act === 'low') _sc.pend[code].q = q;
     scOverlay(_ecomCatalog);
     ['out', 'stale', 'back', 'auto', 'low'].forEach(k => { _sc.list[k] = (_sc.list[k] || []).filter(r => r.code !== code); });
     _sc.ecomDirty = true;
     scBadge();
-    // take the row out without redrawing the sheet
-    const sec = (el) => { let p = el.previousElementSibling; while (p && !p.classList.contains('sc-sec')) p = p.previousElementSibling; return p || (el.parentElement && el.parentElement.querySelector('summary.sc-sec')); };
-    const head = row && row.parentElement && row.parentElement.id !== 'sc-found' && sec(row);
+    // take the row out; when the aisle is finished, open the next one
+    const inFound = row && row.parentElement && row.parentElement.id === 'sc-found';
     if (row) row.remove();
-    if (head) head.textContent = head.textContent.replace(/\((\d+)\)/, (x, n) => '(' + Math.max(0, n - 1) + ')');
+    if (!inFound && m && m.classList.contains('open')) {
+      const a = _sc.open, left = m.querySelectorAll('.sc-list > .sc-row').length, i = (_sc.areaOrder || []).indexOf(a);
+      if (!left) {
+        const has = (x) => ['auto', 'out', 'back', 'low'].some(k => _sc.list[k].some(r => scPlace(r.code)[0] === x));
+        const seq = (_sc.areaOrder || []).slice(i + 1).concat((_sc.areaOrder || []).slice(0, Math.max(0, i)));
+        const old = _sc.list.stale.some(r => scPlace(r.code)[0] === a);
+        if (!old || !m.querySelector('.sc-list details[open]')) _sc.open = seq.find(has) || '-';
+      }
+      scRender();
+      if (_sc.open !== a) { const h = m.querySelector('.sc-area.on'); if (h) h.scrollIntoView({ block: 'start' }); }
+    }
     if (row && row.parentElement === null && document.getElementById('sc-found') && !document.querySelector('#sc-found .sc-row')) { _sc.q = ''; const qi = $('#sc-q'); if (qi) qi.value = ''; }
     showToast(act === 'out' ? 'OUT OF STOCK — sold out on the site' : act === 'back' ? 'BACK IN STOCK on the site' : act === 'still' ? 'Still out — asked again tomorrow' : act === 'low' ? `LOW — ${scQty(code, q)} left, counting down` : 'IN STOCK ✓');
     scFlush();
