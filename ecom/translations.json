@@ -1,6 +1,6 @@
 {
  "about": "Website names in French (main), English, Ukrainian (uk) and Russian (ru). 'src' = the name the sync builds from the POS/app; when it changes the entry is out of date and the product shows the POS name until the next translation pass by Claude. Edit fr/en/uk/ru by hand anytime. Optional 'desc' {fr,en,uk,ru}: extra HTML appended to the product description.",
- "updated": "2026-12-25",
+ "updated": "2026-12-27",
  "products": {
   "candy-0000000011000-cmuex4zy7": {
    "src": "Romachka, Roshen,",
@@ -1792,11 +1792,11 @@
    "ru": "Doritos тортилья-чипсы жгучий перец 72 г"
   },
   "pos-0006041008737": {
-   "src": "Ruffles croust.nature               200g",
-   "fr": "Ruffles croustilles nature 200 g",
-   "en": "Ruffles plain chips 200 g",
-   "uk": "Ruffles чипси натуральні 200 г",
-   "ru": "Ruffles чипсы натуральные 200 г"
+   "src": "Ruffles croust.assaisonnées 200g",
+   "fr": "Ruffles croustilles assaisonnées 200 g",
+   "en": "Ruffles All Dressed chips 200 g",
+   "uk": "Ruffles чипси All Dressed 200 г",
+   "ru": "Ruffles чипсы All Dressed 200 г"
   },
   "pos-0006041090120": {
    "src": "Tost.crous.tor.restaurant style     275g",
@@ -12678,10 +12678,101 @@
   },
   "pos-0482310540854": {
    "src": "VERES CHAMPIGNONS",
-   "fr": "Veres champignons 425 g",
-   "en": "Veres mushrooms 425 g",
-   "uk": "Верес печериці 425 г",
-   "ru": "Верес шампиньоны 425 г"
+   "fr": "Veres champignons marinés, marinade classique 425 g",
+   "en": "Veres pickled mushrooms, classic marinade 425 g",
+   "uk": "Верес шампіньйони закусочні, класичний маринад 425 г",
+   "ru": "Верес шампиньоны закусочные, классический маринад 425 г"
+  },
+  "pos-0006041008725": {
+   "src": "Ruffles croust.Nature 200g",
+   "fr": "Ruffles croustilles nature",
+   "en": "Ruffles regular chips",
+   "uk": "Ruffles чипси натуральні",
+   "ru": "Ruffles чипсы натуральные"
+  },
+  "pos-0006041008739": {
+   "src": "Ruffles croust.cheddar et crème sure 200g",
+   "fr": "Ruffles croustilles cheddar et crème sure 200 g",
+   "en": "Ruffles Cheddar & Sour Cream chips 200 g",
+   "uk": "Ruffles чипси чедер і сметана 200 г",
+   "ru": "Ruffles чипсы чеддер и сметана 200 г"
+  },
+  "pos-0006041008733": {
+   "src": "Ruffles croust.BAR-B-Q 200g",
+   "fr": "Ruffles croustilles Bar-B-Q 200 g",
+   "en": "Ruffles Bar-B-Q chips 200 g",
+   "uk": "Ruffles чипси барбекю 200 г",
+   "ru": "Ruffles чипсы барбекю 200 г"
+  },
+  "pos-0006041008731": {
+   "src": "Ruffles croust.crème sure et bacon 200g",
+   "fr": "Ruffles croustilles crème sure et bacon 200 g",
+   "en": "Ruffles Sour Cream 'n Bacon chips 200 g",
+   "uk": "Ruffles чипси сметана і бекон 200 г",
+   "ru": "Ruffles чипсы сметана и бекон 200 г"
+  },
+  "pos-0006041008727": {
+   "src": "Ruffles croust.légèrement salées nature 200g",
+   "fr": "Ruffles croustilles légèrement salées 200 g",
+   "en": "Ruffles Lightly Salted chips 200 g",
+   "uk": "Ruffles чипси слабосолоні 200 г",
+   "ru": "Ruffles чипсы слабосолёные 200 г"
+  },
+  "pos-0006041005446": {
+   "src": "DORITOS COOL RANCH",
+   "fr": "Doritos Cool Ranch 235 g",
+   "en": "Doritos Cool Ranch 235 g",
+   "uk": "Doritos Cool Ranch 235 г",
+   "ru": "Doritos Cool Ranch 235 г"
+  },
+  "pos-0006041005392": {
+   "src": "Dorit.crous.enflammé 210g",
+   "fr": "Doritos Enflammé nacho 210 g",
+   "en": "Doritos Flamin' Hot Nacho 210 g",
+   "uk": "Doritos Flamin' Hot начо, гострі 210 г",
+   "ru": "Doritos Flamin' Hot начо, острые 210 г"
+  },
+  "pos-0006041008779": {
+   "src": "DORITOS nuit blanche",
+   "fr": "Doritos Nuit blanche pizza épicée 210 g",
+   "en": "Doritos Late Night Spicy Pizza 210 g",
+   "uk": "Doritos Late Night гостра піца 210 г",
+   "ru": "Doritos Late Night острая пицца 210 г"
+  },
+  "pos-0006041005448": {
+   "src": "DORITOS JALAPENO & CHEDDAR",
+   "fr": "Doritos jalapeño et cheddar 235 g",
+   "en": "Doritos Jalapeño & Cheddar 235 g",
+   "uk": "Doritos халапеньйо та чедер 235 г",
+   "ru": "Doritos халапеньо и чеддер 235 г"
+  },
+  "pos-0006041005444": {
+   "src": "DORITOS FROMAGE MORDANT",
+   "fr": "Doritos fromage mordant 235 g",
+   "en": "Doritos Zesty Cheese 235 g",
+   "uk": "Doritos пікантний сир 235 г",
+   "ru": "Doritos пикантный сыр 235 г"
+  },
+  "pos-0006041005442": {
+   "src": "DORITOS PIMENT INFERNAL",
+   "fr": "Doritos piment infernal 235 g",
+   "en": "Doritos Sweet Chili Heat 235 g",
+   "uk": "Doritos солодкий гострий чилі 235 г",
+   "ru": "Doritos сладкий острый чили 235 г"
+  },
+  "pos-0006041005438": {
+   "src": "DORITOS BBQ ÉCLATÉ",
+   "fr": "Doritos BBQ éclaté 235 g",
+   "en": "Doritos Bold BBQ 235 g",
+   "uk": "Doritos барбекю 235 г",
+   "ru": "Doritos барбекю 235 г"
+  },
+  "pos-0006041005450": {
+   "src": "DORITOS NACHO ÉPICÉ",
+   "fr": "Doritos nacho épicé 235 g",
+   "en": "Doritos Spicy Nacho 235 g",
+   "uk": "Doritos гострі начо 235 г",
+   "ru": "Doritos острые начо 235 г"
   }
  },
  "collections": {
