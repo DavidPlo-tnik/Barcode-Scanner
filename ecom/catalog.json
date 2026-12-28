@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28T19:59:13.975Z",
+ "updated": "2026-12-28T19:59:26.487Z",
  "items": {
   "0021010800000": {
    "added": "2026-09-06",
@@ -1368,23 +1368,6 @@
    "group": "5-guimauve-zefir",
    "dept": "5",
    "weekly": 114.05,
-   "scale": true,
-   "fresh": false,
-   "v": {
-    "title": false,
-    "size": false,
-    "photo": false,
-    "price": false
-   }
-  },
-  "0020994000000": {
-   "added": "2026-09-06",
-   "photos": [],
-   "listed": false,
-   "status": "draft",
-   "group": "5-guimauve-zefir",
-   "dept": "5",
-   "weekly": 66.64,
    "scale": true,
    "fresh": false,
    "v": {
