@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28T19:58:40.813Z",
+ "updated": "2026-12-28T19:59:13.975Z",
  "items": {
   "0021010800000": {
    "added": "2026-09-06",
@@ -11662,25 +11662,6 @@
     "photo": false,
     "price": false
    }
-  },
-  "0482019509014": {
-   "added": "2026-09-06",
-   "photos": [],
-   "listed": false,
-   "status": "draft",
-   "group": null,
-   "dept": "2",
-   "weekly": 12.49,
-   "scale": false,
-   "fresh": false,
-   "v": {
-    "title": false,
-    "size": false,
-    "photo": false,
-    "price": false
-   },
-   "oos": true,
-   "oosAt": "2026-11-05T17:46:18.660Z"
   },
   "0075468489820": {
    "added": "2026-09-06",
