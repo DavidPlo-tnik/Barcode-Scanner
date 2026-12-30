@@ -1,6 +1,6 @@
 {
  "about": "Website names in French (main), English, Ukrainian (uk) and Russian (ru). 'src' = the name the sync builds from the POS/app; when it changes the entry is out of date and the product shows the POS name until the next translation pass by Claude. Edit fr/en/uk/ru by hand anytime. Optional 'desc' {fr,en,uk,ru}: extra HTML appended to the product description.",
- "updated": "2026-12-27",
+ "updated": "2026-12-30",
  "products": {
   "candy-0000000011000-cmuex4zy7": {
    "src": "Romachka, Roshen,",
@@ -575,11 +575,11 @@
    "ru": "Хлеб пекарни Vova 600 г"
   },
   "pos-0000000000100": {
-   "src": "CAVIAR DE  SAUMON ROUGE PROD:2025",
-   "fr": "Caviar de saumon rouge (production 2025)",
-   "en": "Red salmon caviar (2025 production)",
-   "uk": "Червона ікра лосося (виробництво 2025)",
-   "ru": "Красная икра лосося (производство 2025)"
+   "src": "CAVIAR DE SAUMON ROUGE",
+   "fr": "Caviar de saumon King sauvage Coastal Bay (ikura)",
+   "en": "Coastal Bay wild King salmon caviar (ikura)",
+   "uk": "Ікра дикої чавичі Coastal Bay (ікура)",
+   "ru": "Икра дикой чавычи Coastal Bay (икура)"
   },
   "pos-0000000000101": {
    "src": "GRAINES DE TOURNESOL UKR",
@@ -12773,6 +12773,13 @@
    "en": "Doritos Spicy Nacho 235 g",
    "uk": "Doritos гострі начо 235 г",
    "ru": "Doritos острые начо 235 г"
+  },
+  "pos-0482016888018": {
+   "src": "CTO PUDOV FARINE DE SEIGLE",
+   "fr": "Sto Pudov farine de seigle 1 kg",
+   "en": "Sto Pudov rye flour 1 kg",
+   "uk": "Сто пудів борошно житнє 1 кг",
+   "ru": "Сто пудов мука ржаная 1 кг"
   }
  },
  "collections": {
