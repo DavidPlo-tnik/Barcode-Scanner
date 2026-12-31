@@ -2684,7 +2684,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v370</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v371</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3328,7 +3328,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v370</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v371</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -5394,6 +5394,10 @@
     by.current.sort((a, b) => (rank(a) - rank(b)) || a.pe.localeCompare(b.pe));
     by.upcoming.sort((a, b) => (a.ps || '').localeCompare(b.ps || ''));
     by.ended.sort((a, b) => b.pe.localeCompare(a.pe));
+    // An extended (or replaced) promo is still running, so its old dates don't belong in ENDED;
+    // a promo that ran several weeks shows once, with its last dates
+    const running = new Set(rows.filter(r => r.st !== 'ended').map(r => resolveCode(r.code))), shownEnd = new Set();
+    by.ended = by.ended.filter(r => { const c = resolveCode(r.code); if (running.has(c) || shownEnd.has(c)) return false; shownEnd.add(c); return true; });
     const ending = by.current.filter(r => pmDays(today, r.pe) <= 3);
     const inCat = (_ecomCatalog && _ecomCatalog.items) || {};
 
