@@ -498,6 +498,7 @@
   #search-input:focus { border-color: var(--accent); }
 
   .search-results { display: flex; flex-direction: column; gap: 6px; }
+  #scanner-view #manual-form { display: none; }   /* the search bar reads barcodes too; the line stays in EDIT, where it also creates new items */
   /* search under the scanner: its results take the place of the scan history while something is typed */
   .scan-search { position: relative; margin-top: 14px; }
   #scan-search-input { width: 100%; padding: 14px 48px 14px 16px; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 16px; border-radius: 4px; outline: none; }
@@ -2704,7 +2705,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v374</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v375</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -2753,7 +2754,7 @@
   </div>
 
   <div class="scan-search no-kb-scroll">
-    <input type="text" id="scan-search-input" placeholder="🔍 Search by name or PLU…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+    <input type="text" id="scan-search-input" placeholder="🔍 Name, PLU or barcode…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" />
     <button type="button" id="scan-search-clear" aria-label="Clear search">✕</button>
   </div>
   <div class="search-results" id="scan-search-results"></div>
@@ -3354,7 +3355,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v374</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v375</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -11480,6 +11481,7 @@
     // "tvorog ricotta" finds "RICOTTA 6% TVOROG".
     const tokens = norm(q).split(/\s+/).filter(t => t.length >= 1);
 
+    const full = isNum && q.length >= 8 ? (lookup(q) || {}).code : null;   // whole barcode typed from the package (check digit, scale label)
     const upcE = isNum && q.length >= 6 && q.length <= 8 ? upcEMatch(q) : null;
     for (const code in DATA.products) {
       const arr = DATA.products[resolveCode(code)] || [];
@@ -11487,9 +11489,11 @@
       if (name == null) continue;
       const scalePlu = arr[11] || scalePluFromCode(code);
       let matchScore = 0;
-      if (upcE && code === upcE) matchScore = 300;   // short UPC-E barcode typed from the package
+      if (full && code === full) matchScore = 400;
+      else if (upcE && code === upcE) matchScore = 300;   // short UPC-E barcode typed from the package
 
-      if (isNum) {
+      if (matchScore) { /* exact barcode */ }
+      else if (isNum) {
         // Scale PLU match is the strongest numeric signal (short, memorable codes)
         if (scalePlu && scalePlu === q) matchScore = 250;
         else if (scalePlu && scalePlu.startsWith(q)) matchScore = 180;
@@ -18827,7 +18831,11 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
       inp.addEventListener('focus', () => { view.classList.add('q-focus'); [60, 350, 700].forEach(ms => setTimeout(toTop, ms)); });
       inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) view.classList.remove('q-focus'); }, 250));
       inp.addEventListener('input', upd);
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+      inp.addEventListener('keydown', e => { if (e.key !== 'Enter') return;
+        e.preventDefault(); inp.blur();
+        const v = inp.value.trim(), p = /^\d{8,}$/.test(v) ? lookup(v) : null;      // a whole barcode opens the product right away
+        if (p) { pushRecent(p.code); openProduct(p.code, v); inp.value = ''; upd(); }
+      });
       $('#scan-search-clear').addEventListener('click', () => { inp.value = ''; upd(); inp.focus(); });
       $('#start-btn').addEventListener('click', () => { if (inp.value) { inp.value = ''; upd(); } });   // scanning again: back to the history
     }
