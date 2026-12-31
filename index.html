@@ -520,6 +520,7 @@
     font-family: var(--font-display); font-size: 10px;
     color: var(--text-faint); margin-top: 2px;
   }
+  .search-row .price small { font-size: 10px; }
   .search-row .price {
     font-family: var(--font-display); font-size: 13px;
     color: var(--accent); font-weight: 700; white-space: nowrap;
@@ -2705,7 +2706,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v375</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v376</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3355,7 +3356,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v375</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v376</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -3567,11 +3568,21 @@
     if (o && o.bal != null) return o.bal === 1;
     const e = (_editData && _editData.items && _editData.items[code]) || null;
     if (e && e.bal != null) return e.bal === 1;
-    return false;
+    if (_editData) return false;
+    // edit.json (11 MB) not here yet: use the list of weighed items remembered from last time
+    if (!_wgSet) { let l = ''; try { l = localStorage.getItem('wgCodes') || ''; } catch (x) {} _wgSet = new Set(l.split(',')); }
+    return _wgSet.has(String(code));
+  }
+  let _wgSet = null;
+  function wgSave() {
+    try {
+      const it = _editData.items, l = Object.keys(it).filter(c => it[c] && it[c].bal === 1);
+      if (l.length) { _wgSet = new Set(l); localStorage.setItem('wgCodes', l.join(',')); }
+    } catch (x) {}
   }
   function priceText(code, v) {
     if (v == null || v === '') return '—';
-    const money = (v < 100) ? `$${(+v).toFixed(2)}` : `$${Math.round(v).toLocaleString()}`;
+    const money = `$${(+v).toFixed(2)}`;       // a shelf price keeps its cents ($299.99, not $300)
     return isWeighed(code) ? `${money}/kg` : money;
   }
 
@@ -4435,7 +4446,7 @@
         </div>
         <div class="ramt">${hhmm}</div></div>`;
     }
-    const price = (p.price != null) ? fmtMoney(p.price) : '—';
+    const price = priceText(p.code, p.price);
     const sz = productSizeText(entry.c);
     return `<div class="recent-item" data-code="${escapeHtml(entry.c)}" style="display:flex;align-items:center;gap:10px;">
       ${productThumbHtml(entry.c, 36)}
@@ -8609,7 +8620,7 @@
           <div class="err-name">${escapeHtml((p.name || '').trim())}</div>
           <div class="err-meta">${escapeHtml(p.code)}${p.sizeStr ? ' · ' + escapeHtml(p.sizeStr) : ''}</div>
         </div>
-        <div class="err-price">${p.price != null ? fmtMoney(p.price) : '—'}</div>
+        <div class="err-price">${priceText(p.code, p.price)}</div>
         <div class="err-go">›</div>
       </div>`).join('');
     el.querySelectorAll('.ed-result-row').forEach(r =>
@@ -8876,7 +8887,7 @@
     if (_editData && fresh && !force) return _editData;
     try {
       const r = await fetch(recipeRawUrl('edit.json'), { cache: 'no-store' });
-      if (r.ok) { _editData = await r.json(); _editDataAt = Date.now(); promoMapSave(); }
+      if (r.ok) { _editData = await r.json(); _editDataAt = Date.now(); promoMapSave(); wgSave(); }
       else if (!_editData) _editData = { items: {} };
     } catch { if (!_editData) _editData = { items: {} }; }
     if (!_editData.items) _editData.items = {};
@@ -11560,7 +11571,7 @@
             <div class="name">${escapeHtml(m.name)}</div>
             <div class="code">scale · PLU ${m.scalePlu}${m.sizeText ? ' · ' + escapeHtml(m.sizeText) : ''}${m.rev > 0 ? ' · $' + Math.round(m.rev).toLocaleString() + '/yr' : ''}</div>
           </div>
-          <div class="price">${m.price !== null ? fmtMoney(m.price) : '—'}</div>
+          <div class="price">${priceText(m.code, m.price).replace('/kg', '<small>/kg</small>')}</div>
         </div>`;
       }
       return `
@@ -11570,7 +11581,7 @@
           <div class="name">${escapeHtml(m.name)}</div>
           <div class="code">${m.code}${m.sizeText ? ' · ' + escapeHtml(m.sizeText) : ''}${m.rev > 0 ? ' · $' + Math.round(m.rev).toLocaleString() + '/yr' : ''}</div>
         </div>
-        <div class="price">${m.price !== null ? fmtMoney(m.price) : '—'}</div>
+        <div class="price">${priceText(m.code, m.price).replace('/kg', '<small>/kg</small>')}</div>
       </div>`;
     }).join('');
 
@@ -18594,6 +18605,7 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
     const ok = await loadData();
     if (!ok) { setStatus('DATA FAILED TO LOAD', 'err'); return; }
     renderRecent();
+    try { if (!localStorage.getItem('wgCodes')) fetchEditData().then(() => renderRecent()); } catch (x) {}   // first time only: learn which items are weighed
 
     $('#start-btn').addEventListener('click', startScanner);
     $('#scan-photo-btn').addEventListener('click', () => pickBarcodePhoto((code) => { lastScanCode = null; onScanSuccess(code); }));
