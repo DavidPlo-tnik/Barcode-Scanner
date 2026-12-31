@@ -2359,6 +2359,16 @@
     justify-content: flex-start;
     align-content: flex-start;
   }
+  /* copies: one stepper for all labels in the header, one under each label */
+  .lbl-copies-all { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-display); font-size: 11px; letter-spacing: .06em; color: var(--text-dim); }
+  .lbl-step { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .lbl-step button { width: 44px; height: 38px; border: 0; background: transparent; color: var(--text); font-size: 20px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .lbl-step b { min-width: 34px; text-align: center; color: var(--text); font-size: 15px; font-family: var(--font-display); }
+  .lbl-cell { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-bottom: 10px; }
+  .lbl-cell .lbl-step { background: #111; border-color: #111; }
+  .lbl-cell .lbl-step b, .lbl-cell .lbl-step button { color: #fff; }
+  .lbl-cell .lbl-step.many b { color: var(--accent); }
+  .lbl-cell.off .label { opacity: .25; }
   /* Mode toggle (REGULAR / PROMO / PERF) in labels overlay header */
   .mode-toggle {
     display: flex;
@@ -2684,7 +2694,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v371</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v372</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3328,7 +3338,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v371</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v372</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -3336,6 +3346,7 @@
       <button class="mode-btn" data-mode="promo">PROMO</button>
       <button class="mode-btn" data-mode="perf">PERFORÉ</button>
     </div>
+    <div class="lbl-copies-all"><span>COPIES OF EACH</span><span class="lbl-step" id="lbl-copies-all"><button data-ca="-1" aria-label="Fewer copies of each">−</button><b>1</b><button data-ca="1" aria-label="More copies of each">+</button></span></div>
     <button class="btn primary" id="labels-print-btn">TÉLÉCHARGER PDF</button>
   </div>
   <div class="labels-sheet" id="labels-sheet"></div>
@@ -17942,7 +17953,7 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
       // scale items: print the short PLU (what you key on the scale) instead of the long barcode
       const plu = (p[11] || scalePluFromCode(resolveCode(code)) || '').toString().replace(/^0+/, '') || null;
       return { code: cleanCode, name, price: safePrice, dept, multipack: mp,
-               taxed: !!taxed, sizeStr: (isWeighed(resolveCode(code)) ? '' : sizeStr) || '', proposed: proposed != null, plu };
+               n: 1, taxed: !!taxed, sizeStr: (isWeighed(resolveCode(code)) ? '' : sizeStr) || '', proposed: proposed != null, plu };
     }).filter(Boolean);
 
     if (items.length === 0) { showToast('LIST IS EMPTY', true); return; }
@@ -17970,7 +17981,7 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
     const items = _activePrintList.items;
     const isPromo = _labelMode === 'promo';
 
-    const labelsHtml = items.map(item => {
+    const labelsHtml = items.map((item, ix) => `<div class="lbl-cell" data-ix="${ix}">` + (() => {
       const size = parseSize(item.name) || parseSize(item.sizeStr || '');
       const unitPrice = item.price != null ? unitPriceString(item.price, size) : '';
       let priceDisplay, priceSize;
@@ -18038,16 +18049,13 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
           </div>
         `;
       }
-    }).join('');
+    })() + `<span class="lbl-step"><button data-cp="-1" aria-label="Fewer copies">−</button><b></b><button data-cp="1" aria-label="More copies">+</button></span></div>`).join('');
 
     const sheet = $('#labels-sheet');
     sheet.classList.toggle('promo', isPromo);
     sheet.innerHTML = labelsHtml;
 
-    const perPage = isPromo ? 8 : 12;
-    const pageCount = Math.ceil(items.length / perPage);
-    $('#labels-bar-info').textContent =
-      `${items.length} ÉTIQUETTE${items.length === 1 ? '' : 'S'} · ${pageCount} PAGE${pageCount === 1 ? '' : 'S'} · ${isPromo ? 'PROMO' : 'RÉGULIER'}`;
+    labelsCopiesUI();
 
     // Update toggle button states
     document.querySelectorAll('#label-mode-toggle .mode-btn').forEach(b => {
@@ -18056,6 +18064,21 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
 
     if (!isPromo) requestAnimationFrame(fitLabelText);
   }
+
+  // Copies per label (0 = don't print that one): counts, pages and steppers, without redrawing the labels
+  const labelsToPrint = () => _activePrintList.items.flatMap(it => Array(it.n == null ? 1 : it.n).fill(it));
+  function labelsCopiesUI() {
+    const items = _activePrintList.items, total = labelsToPrint().length;
+    const pages = Math.ceil(total / (_labelMode === 'promo' ? 8 : _labelMode === 'perf' ? 24 : 30));
+    $('#labels-bar-info').textContent = `${total} ÉTIQUETTE${total === 1 ? '' : 'S'} · ${pages} PAGE${pages === 1 ? '' : 'S'} · ${_labelMode === 'promo' ? 'PROMO' : _labelMode === 'perf' ? 'PERFORÉ' : 'RÉGULIER'}`;
+    const same = items.every(it => it.n === items[0].n);
+    $('#lbl-copies-all b').textContent = same ? items[0].n : '–';
+    document.querySelectorAll('#labels-sheet .lbl-cell').forEach(c => {
+      const n = items[+c.dataset.ix].n, st = c.querySelector('.lbl-step');
+      st.querySelector('b').textContent = '×' + n; st.classList.toggle('many', n > 1); c.classList.toggle('off', n === 0);
+    });
+  }
+  const labelsClampN = n => Math.max(0, Math.min(50, n));
 
   function fitLabelText() {
     document.querySelectorAll('.labels-sheet:not(.promo) .label, #print-container:not(.promo) .label').forEach(label => {
@@ -18137,7 +18160,7 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
 
   let _printRetried = false;
   function doPrintLabels() {
-    if (!_activePrintList || !_activePrintList.items || !_activePrintList.items.length) {
+    if (!_activePrintList || !_activePrintList.items || !labelsToPrint().length) {
       showToast('NO LABELS TO PRINT', true);
       return;
     }
@@ -18174,7 +18197,7 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
       const ML = 0, MT = 0;           // labels tile from the sheet edge
       const PER_PAGE = COLS * ROWS;
 
-      _activePrintList.items.forEach((item, idx) => {
+      labelsToPrint().forEach((item, idx) => {
         if (idx > 0 && idx % PER_PAGE === 0) doc.addPage('letter', 'portrait');
         const i = idx % PER_PAGE;
         const col = i % COLS, row = Math.floor(i / COLS);
@@ -18210,7 +18233,7 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
     const rows = Math.floor((pageH - 2 * marginY + gapY) / rowH);
     const perPage = cols * rows;
 
-    _activePrintList.items.forEach((item, idx) => {
+    labelsToPrint().forEach((item, idx) => {
       if (idx > 0 && idx % perPage === 0) doc.addPage();
       const localIdx = idx % perPage;
       const col = localIdx % cols;
@@ -18469,7 +18492,7 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
       doc.setFont('helvetica', 'bolditalic');
       doc.setFontSize(10);
       const uw = doc.getTextWidth(unitText);
-      cursorY += 3;
+      cursorY = Math.min(cursorY + 3, y + h - 14.4);     // two-line names push it down: keep it clear of the barcode
       doc.text(unitText, cx - uw / 2, cursorY);
       cursorY += 1;
     }
@@ -19033,6 +19056,17 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
     // Labels overlay buttons
     $('#labels-print-btn').addEventListener('click', doPrintLabels);
     $('#labels-close-btn').addEventListener('click', closeLabelsOverlay);
+    $('#labels-sheet').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cp]'); if (!b || !_activePrintList) return;
+      const it = _activePrintList.items[+b.closest('.lbl-cell').dataset.ix];
+      it.n = labelsClampN(it.n + +b.dataset.cp); labelsCopiesUI();
+    });
+    $('#lbl-copies-all').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ca]'); if (!b || !_activePrintList) return;
+      const items = _activePrintList.items, same = items.every(x => x.n === items[0].n);
+      const n = same ? labelsClampN(items[0].n + +b.dataset.ca) : (+b.dataset.ca > 0 ? Math.max(...items.map(x => x.n)) : Math.min(...items.map(x => x.n)));
+      items.forEach(x => { x.n = n; }); labelsCopiesUI();
+    });
     document.querySelectorAll('#label-mode-toggle .mode-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const newMode = btn.dataset.mode;
