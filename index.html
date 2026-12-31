@@ -498,6 +498,16 @@
   #search-input:focus { border-color: var(--accent); }
 
   .search-results { display: flex; flex-direction: column; gap: 6px; }
+  /* search under the scanner: its results take the place of the scan history while something is typed */
+  .scan-search { position: relative; margin-top: 14px; }
+  #scan-search-input { width: 100%; padding: 14px 48px 14px 16px; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 16px; border-radius: 4px; outline: none; }
+  #scan-search-input:focus { border-color: var(--accent); }
+  #scan-search-clear { display: none; position: absolute; right: 0; top: 0; bottom: 0; width: 48px; border: 0; background: transparent; color: var(--text-dim); font-size: 17px; cursor: pointer; }
+  #scan-search-results { display: none; margin-top: 10px; }
+  #scanner-view.q-focus { padding-bottom: 80vh; }   /* room to bring the bar to the top, above the keypad */
+  #scanner-view.has-q #scan-search-clear { display: block; }
+  #scanner-view.searching #scan-search-results { display: flex; min-height: 75vh; }   /* keeps the page tall enough for the bar to stay above the keypad */
+  #scanner-view.searching #recent-section { display: none !important; }
   .search-row {
     padding: 12px; background: var(--surface); border: 1px solid var(--border);
     border-radius: 4px; cursor: pointer; display: flex;
@@ -2694,7 +2704,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v373</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v374</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -2741,6 +2751,12 @@
 
   <div class="scanner-status" id="status">CAMERA OFF</div>
   </div>
+
+  <div class="scan-search no-kb-scroll">
+    <input type="text" id="scan-search-input" placeholder="🔍 Search by name or PLU…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+    <button type="button" id="scan-search-clear" aria-label="Clear search">✕</button>
+  </div>
+  <div class="search-results" id="scan-search-results"></div>
 
   <div class="recent" id="recent-section" style="display: none;">
     <div class="section-title">SCAN HISTORY</div>
@@ -3338,7 +3354,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v373</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v374</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -11437,8 +11453,9 @@
   const SRCH_LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', і: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
   const srchTranslit = (s) => s.replace(/[а-яі]/g, ch => SRCH_LAT[ch] != null ? SRCH_LAT[ch] : ch);
 
-  async function doSearch(q) {
-    const results = $('#search-results');
+  // The same search serves the SEARCH tab and the bar under the scanner (inp / box say which)
+  async function doSearch(q, inp = '#search-input', box = '#search-results') {
+    const results = $(box), typed = () => $(inp).value.trim().toLowerCase() === q;
     q = q.trim().toLowerCase();
     if (q.length < 2) { results.innerHTML = '<div class="empty-state">TYPE TO SEARCH PRODUCTS</div>'; return; }
 
@@ -11446,11 +11463,12 @@
     // the ecom list -- reuses that cache, so this costs nothing extra once the
     // ecom tab has been opened once this session.
     const cat = await fetchEcomCatalog();
-    if (!_editData) fetchEditData().then(() => doSearch(q));   // re-run once sizes are precise
+    if (!typed()) return;      // the text changed while loading
+    if (!_editData) fetchEditData().then(() => { if (_editData && typed()) doSearch(q, inp, box); });   // re-run once sizes are precise
 
     // Accent-insensitive normalization ("crème" matches "creme")
     const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    if (!_srchTr) { srchLoadTr().then(() => { const el = $('#search-input'); if (el && el.value.trim().toLowerCase() === q) doSearch(q); }); }
+    if (!_srchTr) { srchLoadTr().then(() => { if (typed()) doSearch(q, inp, box); }); }
     const trTokens = srchNorm(q).split(/\s+/).filter(Boolean);
     const isCyr = /[а-яіїєґё]/.test(q);
     const latTokens = isCyr ? trTokens.map(srchTranslit) : null;
@@ -18787,6 +18805,32 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
       const v = e.target.value;
       searchTimer = setTimeout(() => doSearch(v), 120);
     });
+
+    // Search bar under the scanner
+    {
+      const inp = $('#scan-search-input'), view = $('#scanner-view');
+      let timer = null;
+      const upd = () => {
+        const v = inp.value, on = v.trim().length >= 2;
+        view.classList.toggle('has-q', v !== '');
+        view.classList.toggle('searching', on);
+        clearTimeout(timer);
+        if (on) timer = setTimeout(() => doSearch(v, '#scan-search-input', '#scan-search-results'), 120);
+        else $('#scan-search-results').innerHTML = '';
+      };
+      // bring the bar right under the tabs, so the results show above the keypad
+      const toTop = () => {
+        if (document.activeElement !== inp) return;
+        const bar = document.querySelector('nav.tabs').getBoundingClientRect(), y = inp.getBoundingClientRect().top - Math.max(0, bar.bottom) - 10;
+        if (Math.abs(y) > 4) window.scrollBy(0, y);
+      };
+      inp.addEventListener('focus', () => { view.classList.add('q-focus'); [60, 350, 700].forEach(ms => setTimeout(toTop, ms)); });
+      inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) view.classList.remove('q-focus'); }, 250));
+      inp.addEventListener('input', upd);
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+      $('#scan-search-clear').addEventListener('click', () => { inp.value = ''; upd(); inp.focus(); });
+      $('#start-btn').addEventListener('click', () => { if (inp.value) { inp.value = ''; upd(); } });   // scanning again: back to the history
+    }
 
     // ── Keyboard-safe fields: when a text/number field gets focus on a phone, move it into the
     //    TOP part of the visible screen so the on-screen keypad never covers it. Works in every
