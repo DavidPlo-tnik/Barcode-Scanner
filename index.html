@@ -2674,7 +2674,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v368</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v369</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3318,7 +3318,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v368</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v369</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -3709,6 +3709,7 @@
 
       loadbar('load', counted ? 'Loading catalogue…' : 'Loading catalogue…', counted ? 0 : null);
       DATA = counted ? await new Response(body).json() : await res.json();
+      try { kgFixData(); } catch (e) {}
       _dataLoadedAt = Date.now();
 
       // live.json carries just the volatile dashboard slice (today's sales,
@@ -3900,6 +3901,66 @@
       if (o.nm) p[0] = o.nm;
     }
     return n;
+  }
+
+  // ── Kilo corrections ──
+  // The scale barcode carries only the package PRICE; the register derives the kilos from its own $/kg.
+  // When the scale and the register had different prices the money is right and the kilos are wrong.
+  // Each entry fixes one product between two dates: kg = amount / real scale price. x = kilos to remove
+  // per day, used once that day has left the 14-day detail.
+  const KG_FIX = {
+    '0023881000000': { from: '2026-12-30', to: '2026-12-31', reg: 110, real: 299.99, x: { '2026-12-30': 7.8 } }
+  };
+  const _r3 = v => Math.round(v * 1000) / 1000;
+  function kgFixQty(code, date, q, a, unit) {
+    const f = KG_FIX[code];
+    if (!f || !q || date < f.from || date > f.to) return q;
+    if (unit !== undefined ? Math.abs(unit - f.reg) > 0.01 : Math.abs(q) < 1.15 * Math.abs(a) / f.real) return q;
+    return _r3(a / f.real);
+  }
+  function kgFixData() {
+    if (!DATA || !DATA.sales || DATA._kgFixed) return;
+    DATA._kgFixed = true;
+    for (const code in KG_FIX) {
+      const f = KG_FIX[code], s = DATA.sales[code];
+      if (!s) continue;
+      const days = DATA.last_14_days || [], weeks = DATA.weeks || [], months = DATA.months || [];
+      const over = {}, dq = s.dq || [], off = days.length - dq.length;
+      dq.forEach((q, i) => {
+        const d = days[i + off] || '', nq = kgFixQty(code, d, q, (s.da || [])[i] || 0);
+        if (nq !== q) { over[d] = q - nq; dq[i] = nq; }
+      });
+      for (const d in (f.x || {})) if (!(d in over) && !days.includes(d)) over[d] = f.x[d];
+      const sub = (arr, amt, i, x) => { if (arr && i >= 0 && arr[i] - x > -0.01 && amt && arr[i] > 1.15 * (amt[i] || 0) / f.real) { arr[i] = Math.max(0, _r3(arr[i] - x)); return true; } return false; };
+      for (const d in over) {
+        const x = over[d];
+        const wi = weeks.findIndex(w => w >= d);
+        if (wi >= 0 && (new Date(weeks[wi] + 'T12:00:00') - new Date(d + 'T12:00:00')) < 7 * 864e5) sub(s.wq, s.wa, wi - (weeks.length - (s.wq || []).length), x);
+        const mi = months.indexOf(d.slice(0, 7));
+        if (mi >= 0 && sub(s.mq, s.ma, mi - (months.length - (s.mq || []).length), x) && s.tq > x) {
+          const t = s.tq; s.tq = _r3(t - x);
+          if (s.wkq) s.wkq = _r3(s.wkq * s.tq / t);
+        }
+      }
+    }
+  }
+  // same correction on the live feed, today's tickets and past days
+  function kgFixFeed(d) {
+    if (!d || d._kgFixed) return d;
+    const date = d.date || '';
+    let cut = 0;
+    for (const code in KG_FIX) {
+      const it = d.items && d.items[code];
+      if (it) { const q = kgFixQty(code, date, it[0], it[1]); cut += it[0] - q; it[0] = q; }
+    }
+    if (cut && d.total) d.total[0] = Math.round((d.total[0] - cut) * 100) / 100;
+    for (const e of (d.events || [])) if (KG_FIX[e[1]]) e[2] = kgFixQty(e[1], date, e[2], e[3]);
+    for (const t of (d.txns || [])) for (const l of (t.l || [])) if (KG_FIX[l[1]]) {
+      const q = kgFixQty(l[1], date, l[3], l[4], l[5]);
+      if (q !== l[3]) { l[3] = q; l[5] = KG_FIX[l[1]].real; }
+    }
+    d._kgFixed = true;
+    return d;
   }
 
   // The pipeline ships partial_months as {}, so the app derives it from the
@@ -19489,12 +19550,12 @@ analytics.subscribe('checkout_completed', (ev) => mdCheckout('done', ev));
       } else {
         r = await fetch(`https://raw.githubusercontent.com/${GH.GH_OWNER}/${GH.GH_REPO}/live/${file}?t=${Date.now()}`, { cache: 'no-store' });
       }
-      if (file !== 'live_items.json') return r.ok ? await r.json() : null;
+      if (file !== 'live_items.json') return r.ok ? kgFixFeed(await r.json()) : null;
       if (r.status === 404) { _live.err = 'nofeed'; return null; }
       if (!r.ok) { _live.err = 'HTTP ' + r.status; return null; }
       const d = await r.json();
       _live.err = null;
-      return d;
+      return kgFixFeed(d);
     } catch (e) { _live.err = 'offline'; return null; }
   }
   function stopLivePoll() { if (_live.timer) { clearInterval(_live.timer); _live.timer = null; } if (_live.chart) { try { _live.chart.destroy(); } catch (e) {} _live.chart = null; } }
