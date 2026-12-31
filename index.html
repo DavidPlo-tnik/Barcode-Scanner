@@ -1325,6 +1325,16 @@
   .pm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
   .pm-head h3 { margin: 0; font-family: var(--font-display); font-size: 12px; letter-spacing: .1em; color: var(--text-dim); }
   .pm-new { background: var(--accent); color: #000; border: none; border-radius: 9px; padding: 9px 14px; font-family: var(--font-display); font-size: 11px; font-weight: 800; letter-spacing: .06em; cursor: pointer; }
+  .pm-tagbar { display: flex; width: 100%; align-items: center; gap: 8px; margin-bottom: 10px; padding: 11px 12px; border-radius: 10px; border: 1px solid #fb923c; background: rgba(251,146,60,.1); color: var(--text); font-size: 13px; text-align: left; }
+  .pm-tagbar b { flex: 1; } .pm-tagbar span { color: #fb923c; white-space: nowrap; }
+  .pm-tag-h { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font-size: 13px; } .pm-tag-h i { font-style: normal; color: var(--text-dim); flex: 1; }
+  .pm-tag-h button { padding: 9px 12px; border-radius: 9px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-size: 12px; font-weight: 700; }
+  .pm-tag { display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 10px; margin-bottom: 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-align: left; font-family: inherit; }
+  .pm-tag:disabled { color: var(--text); opacity: 1; } .pm-tag.done { opacity: .45; } .pm-tag.done .pm-name { text-decoration: line-through; }
+  .pm-tag-box { flex: 0 0 26px; height: 26px; border: 2px solid var(--text-dim); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; }
+  .pm-tag.done .pm-tag-box { background: var(--good); border-color: var(--good); color: #000; }
+  .pm-tag-mid { flex: 1; min-width: 0; } .pm-tag-mid .pm-name { display: block; } .pm-tag-sub { display: block; font-size: 13px; margin-top: 2px; color: var(--text-dim); } .pm-tag-sub b { color: var(--text); }
+  .pm-tag-x { font-size: 12px; margin-top: 2px; color: var(--text-dim); } .pm-tag-x.scale { color: #fb923c; font-weight: 700; }
   .pm-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
   .pm-tab { flex: 1; padding: 9px 4px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); font-family: var(--font-display); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; cursor: pointer; }
   .pm-tab b { display: block; font-size: 18px; color: var(--text); margin-bottom: 2px; }
@@ -2674,7 +2684,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v369</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v370</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3318,7 +3328,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v369</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v370</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -5091,6 +5101,7 @@
         await pmLoadLog();
         _pm.log.promos = Object.assign(_pm.log.promos || {}, mine.promos || {});
         _pm.log.weeks = Object.assign(_pm.log.weeks || {}, mine.weeks || {});
+        pmTagMerge(mine.tags);
       }
     }
   }
@@ -5138,6 +5149,111 @@
     }
     if (logChanged) pmSaveLog();
     return rows;
+  }
+
+  // ── TAG CHECKLIST (promo manager › TAGS) ──────────────────────────────
+  // Rebuilt by itself every week from the promos: which SPÉCIAL tags go up on Thursday, which come
+  // down, and which end during the week. On Wednesday it already shows tomorrow's list.
+  // Tags carry no date, so a promo that is only extended keeps its tag and is not listed.
+  function pmTagStart() {
+    const today = pmToday(), dow = new Date(today + 'T12:00:00').getDay();
+    return dow === 3 ? pmAddDays(today, 1) : pmAddDays(today, -((dow - 4 + 7) % 7));
+  }
+  function pmTagDay(iso) {
+    const today = pmToday();
+    if (iso === today) return 'today';
+    if (iso === pmAddDays(today, 1)) return 'tomorrow';
+    return new Date(iso + 'T12:00:00').toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  function pmTagData() {
+    const T = pmTagStart(), eve = pmAddDays(T, -1), last = pmAddDays(T, 6);
+    const rows = pmCollect(), live = rows.filter(r => !r.fromLog);
+    const ticks = ((_pm.log.tags || {})[T]) || {};
+    const rc = r => resolveCode(r.code);
+    const on = (r, d) => (r.ps || '') <= d && r.pe >= d;
+    const onT = new Set(live.filter(r => on(r, T)).map(rc));
+    // what was on the shelf the day before (the log also knows promos the new one replaced)
+    const before = {};
+    for (const k in _pm.log.promos) {
+      const p = _pm.log.promos[k], end = p.endedEarly || p.pe;
+      if (!p.cancelled && end && (p.ps || '') <= eve && end >= eve) before[resolveCode(p.code)] = p;
+    }
+    const mk = (r, kind) => {
+      const code = rc(r), p = DATA.products[code], id = kind + ':' + code;
+      return { id, code, kind, name: p ? String(p[0]).trim() : code, dept: p && DATA.depts ? (DATA.depts[String(p[2])] || '') : '',
+               pp: r.pp, pq: r.pq, rp: r.rp, rq: r.rq || 1, ps: r.ps, pe: r.pe, kg: isWeighed(code), done: (ticks[id] || 0) > 0 };
+    };
+    const put = [], take = [], later = [], seen = new Set();
+    for (const r of live) {
+      if (!r.ps || r.ps < T || r.ps > last || r.pe < T) continue;
+      const b = before[rc(r)], same = b && +b.pp === +r.pp && +(b.pq || 1) === +(r.pq || 1);
+      if (same && r.ps === T) continue;                          // same deal again: the tag stays
+      const x = mk(r, 'p'); if (b) x.old = b; put.push(x);
+    }
+    const putCodes = new Set(put.map(x => x.code));
+    // promos taken out of the POS before their end date are hidden from pmCollect until that date passes
+    const gone = Object.values(_pm.log.promos).filter(p => p.pe && p.pe >= pmToday() && p.pe <= eve && !p.cancelled && !p.endedEarly)
+      .map(p => ({ code: p.code, pp: p.pp, pq: p.pq, ps: p.ps, pe: p.pe, rp: p.rp, rq: p.rq || 1 }));
+    for (const r of rows.concat(gone).sort((a, b) => b.pe.localeCompare(a.pe))) {
+      const c = rc(r);
+      if (seen.has(c) || onT.has(c) || (r.ps || '') > r.pe) continue;
+      if (r.pe >= pmAddDays(T, -7) && r.pe <= eve) { seen.add(c); if (!putCodes.has(c) || r.pe < T) take.push(mk(r, 'r')); }
+    }
+    for (const r of live) if (on(r, T) && r.pe < last) later.push(mk(r, 'l'));
+    const by = (a, b) => (a.dept || '').localeCompare(b.dept || '') || a.name.localeCompare(b.name);
+    put.sort((a, b) => (a.ps || '').localeCompare(b.ps || '') || by(a, b)); take.sort(by); later.sort((a, b) => a.pe.localeCompare(b.pe) || by(a, b));
+    return { start: T, put, take, later };
+  }
+  function pmTagHtml(tg) {
+    const cat = (_ecomCatalog && _ecomCatalog.items) || {};
+    const u = x => x.kg ? '/kg' : '';
+    const row = x => {
+      const ph = cat[x.code] && cat[x.code].photos && cat[x.code].photos[0];
+      const reg = x.rp != null ? pmDeal(x.rp, x.rq) + u(x) : '—', deal = pmDeal(x.pp, x.pq) + u(x);
+      const sub = x.kind === 'p' ? `<b>${deal}</b> <s>${reg}</s>${x.ps !== tg.start ? ` · from ${pmTagDay(x.ps)}` : ''}`
+        : x.kind === 'r' ? `<s>${deal}</s> → back to <b>${reg}</b>${x.pe < pmAddDays(tg.start, -1) ? ` · ended ${pmFmt(x.pe)}` : ''}`
+        : `<s>${deal}</s> → <b>${reg}</b> · take down ${pmTagDay(pmAddDays(x.pe, 1))}`;
+      const extra = (x.old ? `<div class="pm-tag-x">Replaces the ${pmDeal(x.old.pp, x.old.pq || 1)}${u(x)} tag</div>` : '') +
+        (x.kg && x.kind !== 'l' ? `<div class="pm-tag-x scale">⚖ Scale: set to ${x.kind === 'p' ? deal : reg}</div>` : '');
+      return `<button class="pm-tag${x.done ? ' done' : ''}" ${x.kind === 'l' ? 'disabled' : `data-tag="${escapeHtml(x.id)}"`}>
+        ${x.kind === 'l' ? '' : `<span class="pm-tag-box">${x.done ? '✓' : ''}</span>`}
+        <span class="pm-ph">${ph ? `<img src="${thumbSrc(ph)}" loading="lazy" alt="">` : ''}</span>
+        <span class="pm-tag-mid"><span class="pm-name">${escapeHtml(x.name)}</span><span class="pm-tag-sub">${sub}</span>${extra}</span></button>`;
+    };
+    const cnt = l => `${l.filter(x => x.done).length}/${l.length}`;
+    const all = tg.put.concat(tg.take);
+    return `<div class="pm-week">TAGS FOR <b>${new Date(tg.start + 'T12:00:00').toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric' })}</b><span>${all.length && all.every(x => x.done) ? 'all done ✓' : `${cnt(all)} done`}</span></div>
+      <div class="pm-tag-h"><b>PRINT &amp; PUT UP</b><i>${cnt(tg.put)}</i>${tg.put.length ? '<button id="pm-tag-print">🖨 PRINT</button>' : ''}</div>
+      ${tg.put.map(row).join('') || '<div class="pm-empty">No new promos this week.</div>'}
+      <div class="pm-tag-h"><b>TAKE DOWN</b><i>${cnt(tg.take)}</i>${tg.take.length ? '<button id="pm-tag-reg">🖨 REGULAR TAGS</button>' : ''}</div>
+      ${tg.take.map(row).join('') || '<div class="pm-empty">Nothing to take down.</div>'}
+      ${tg.later.length ? `<div class="pm-tag-h"><b>ENDING DURING THE WEEK</b><i>${tg.later.length}</i></div>${tg.later.map(row).join('')}` : ''}
+      <div class="rpt-sub" style="margin-top:10px;">A new list comes by itself every week: ready on Wednesday for Thursday morning. Extended promos keep their tag, so they are not here. Ticks are shared between phones.</div>`;
+  }
+  let _pmTagTimer = null;
+  function pmTagMerge(tags) {                       // the latest tick or un-tick of each line wins
+    const L = _pm.log.tags = _pm.log.tags || {};
+    for (const T in (tags || {})) {
+      const o = L[T] = L[T] || {};
+      for (const id in tags[T]) if (Math.abs(tags[T][id]) > Math.abs(o[id] || 0)) o[id] = tags[T][id];
+    }
+  }
+  function pmTagBind(el, tg) {
+    el.querySelectorAll('[data-tag]').forEach(b => b.addEventListener('click', () => {
+      const L = _pm.log.tags = _pm.log.tags || {}, w = L[tg.start] = L[tg.start] || {}, id = b.dataset.tag;
+      w[id] = (w[id] || 0) > 0 ? -Date.now() : Date.now();
+      Object.keys(L).forEach(k => { if (k < pmAddDays(pmToday(), -35)) delete L[k]; });
+      clearTimeout(_pmTagTimer); _pmTagTimer = setTimeout(pmSaveLog, 1200);
+      const y = window.scrollY; pmRender(); window.scrollTo(0, y);
+    }));
+    const print = (list, promo) => {
+      const deals = {};
+      list.forEach(x => { deals[x.code] = promo ? { price: x.pp, qty: x.pq } : { price: x.rp, qty: x.rq }; });
+      printLabels({ name: (promo ? 'tags_special_' : 'tags_regular_') + tg.start, items: list.map(x => x.code), deals, mode: promo ? 'promo' : 'regular' });
+    };
+    const left = l => { const o = l.filter(x => !x.done); return o.length ? o : l; };
+    if ($('#pm-tag-print')) $('#pm-tag-print').addEventListener('click', () => print(left(tg.put), true));
+    if ($('#pm-tag-reg')) $('#pm-tag-reg').addEventListener('click', () => print(left(tg.take), false));
   }
 
   // ── Planning the next promo week ────────────────────────────────────
@@ -5282,7 +5398,7 @@
     const inCat = (_ecomCatalog && _ecomCatalog.items) || {};
 
     const q = liveNorm(_pm.q.trim());
-    const list = by[_pm.tab].filter(r => {
+    const list = (by[_pm.tab] || []).filter(r => {
       if (!q) return true;
       const p = DATA.products[resolveCode(r.code)];
       return liveNorm((p ? p[0] : '') + ' ' + r.code).includes(q);
@@ -5338,14 +5454,26 @@
       </div>`;
     };
 
-    el.innerHTML = `
+    const tg = pmTagData(), tgLeft = tg.put.concat(tg.take).filter(x => !x.done).length;
+    const head = `
       <div class="pm-head"><h3>PROMO MANAGER</h3><div style="display:flex;gap:6px;"><button class="pm-new" id="pm-flyer" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);">🖼 FLYER</button><button class="pm-new" id="pm-new">+ NEW PROMO</button></div></div>
       <div id="pm-form-slot"></div>
       <div class="pm-tabs">
         <button class="pm-tab ${_pm.tab === 'current' ? 'active' : ''}" data-pmtab="current"><b>${by.current.length}</b>CURRENT</button>
         <button class="pm-tab ${_pm.tab === 'upcoming' ? 'active' : ''}" data-pmtab="upcoming"><b>${by.upcoming.length}${review.length ? `<i class="pm-tab-dot">${review.length}</i>` : ''}</b>UPCOMING</button>
         <button class="pm-tab ${_pm.tab === 'ended' ? 'active' : ''}" data-pmtab="ended"><b>${by.ended.length}</b>ENDED</button>
-      </div>
+        <button class="pm-tab ${_pm.tab === 'tags' ? 'active' : ''}" data-pmtab="tags"><b>${tgLeft || '✓'}</b>TAGS</button>
+      </div>`;
+    if (_pm.tab === 'tags') {
+      el.innerHTML = head + pmTagHtml(tg);
+      pmTagBind(el, tg);
+      el.querySelectorAll('[data-pmtab]').forEach(b => b.addEventListener('click', () => { _pm.tab = b.dataset.pmtab; pmRender(); }));
+      $('#pm-new').addEventListener('click', () => pmOpenForm(null));
+      $('#pm-flyer').addEventListener('click', () => flyerOpen('current'));
+      if (_pm.form) pmOpenForm(_pm.form.code, _pm.form);
+      return;
+    }
+    el.innerHTML = head + `${tgLeft && pmDays(tg.start, today) <= 1 ? `<button class="pm-tagbar" data-pmtab="tags">🏷 <b>${tg.put.filter(x => !x.done).length} tags to put up · ${tg.take.filter(x => !x.done).length} to take down</b><span>${pmTagDay(tg.start)} ›</span></button>` : ''}
       ${_pm.tab === 'upcoming' ? `<div class="pm-week">NEXT WEEK <b>${pmFmt(nw.start)} → ${pmFmt(nw.end)}</b><span>new promos start ${new Date(nw.start + 'T12:00:00').toLocaleDateString('en-CA', { weekday: 'long' })}</span></div>
         ${review.length ? `<div class="pm-review" id="pm-review">${pmReviewHtml(review, nw)}</div>` : ''}
         ${dropped.length ? `<div class="pm-dropped">Dropped: ${dropped.map(r => { const p = DATA.products[resolveCode(r.code)]; return `<button data-undrop="${escapeHtml(resolveCode(r.code))}">${escapeHtml(p ? String(p[0]).trim().slice(0, 22) : r.code)} ↺</button>`; }).join('')}</div>` : ''}` : ''}
@@ -17797,7 +17925,8 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
       // new shelf price today, key it into the POS tomorrow. Use it when set,
       // otherwise fall back to the live POS price.
       const proposed = getListPrice(list, code);
-      const effective = (proposed != null && isFinite(+proposed) && +proposed >= 0)
+      const tagDeal = list.deals && list.deals[code];
+      const effective = tagDeal ? tagDeal.price : (proposed != null && isFinite(+proposed) && +proposed >= 0)
         ? +proposed
         : price;
       // Sanitize price — guard against negative or NaN values
@@ -17805,11 +17934,11 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
       const dept = (deptCode != null && DATA.depts) ? DATA.depts[String(deptCode)] : '';
       // a proposed price replaces the shelf price, so an old multibuy string
       // (e.g. "2/$7.99") would contradict it -- drop it in that case
-      const mp = (proposed != null) ? null : multipack;
+      const mp = tagDeal ? (tagDeal.qty > 1 ? `${tagDeal.qty}/$${(+tagDeal.price).toFixed(2)}` : null) : (proposed != null) ? null : multipack;
       // scale items: print the short PLU (what you key on the scale) instead of the long barcode
       const plu = (p[11] || scalePluFromCode(resolveCode(code)) || '').toString().replace(/^0+/, '') || null;
       return { code: cleanCode, name, price: safePrice, dept, multipack: mp,
-               taxed: !!taxed, sizeStr: sizeStr || '', proposed: proposed != null, plu };
+               taxed: !!taxed, sizeStr: (isWeighed(resolveCode(code)) ? '' : sizeStr) || '', proposed: proposed != null, plu };
     }).filter(Boolean);
 
     if (items.length === 0) { showToast('LIST IS EMPTY', true); return; }
@@ -17818,7 +17947,7 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
     _activePrintList = { name: list.name, items };
 
     // Reset mode to regular every time labels are opened
-    _labelMode = 'regular';
+    _labelMode = list.mode || 'regular';
     // ensure the weighed (Balance) flags are loaded so per-kg prices print
     fetchEditData().then(() => renderLabelsForMode()).catch(() => renderLabelsForMode());
     renderLabelsForMode();
