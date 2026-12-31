@@ -2694,7 +2694,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v372</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v373</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
@@ -3338,7 +3338,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v372</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v373</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -11046,7 +11046,8 @@
       const img = new Image();
       img.onload = () => {
         let { width, height } = img;
-        const scale = Math.min(1, o.maxDim / Math.max(width, height));
+        // square store photos always fill the frame: a small picture is enlarged, not padded
+        const fit = o.maxDim / Math.max(width, height), scale = o.square ? fit : Math.min(1, fit);
         const w = Math.round(width * scale), h = Math.round(height * scale);
 
         const canvas = document.createElement('canvas');
