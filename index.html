@@ -65,6 +65,10 @@
     display: flex; align-items: center; justify-content: center; transition: transform .3s;
   }
   .refresh-btn:active { background: var(--surface); }
+  .lang-btn { margin-left: auto; margin-right: 8px; height: 38px; padding: 3px; display: flex; align-items: stretch; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .lang-btn span { display: flex; align-items: center; padding: 0 8px; border-radius: 7px; font: 700 12px var(--font-display); color: var(--text-dim); }
+  .lang-btn span.on { background: var(--accent); color: #000; }
+  html[lang=ru] .pd-photo.is-main::after { content: 'ГЛАВНОЕ' !important; }
   .refresh-btn.spinning { animation: refresh-spin 0.8s linear infinite; color: var(--accent); }
   .refresh-btn.working { color: var(--accent); border-color: var(--accent); }
   @keyframes refresh-spin { to { transform: rotate(360deg); } }
@@ -2381,6 +2385,7 @@
   .lbl-cell .lbl-step b, .lbl-cell .lbl-step button { color: #fff; }
   .lbl-cell .lbl-step.many b { color: var(--accent); }
   .lbl-cell.off .label { opacity: .25; }
+  html[lang=ru] #pd-reg-block.active .pd-price-label::after { content: 'ИДЁТ'; }
   /* Mode toggle (REGULAR / PROMO / PERF) in labels overlay header */
   .mode-toggle {
     display: flex;
@@ -2706,9 +2711,10 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v376</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v377</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
+  <button class="lang-btn" id="lang-btn" type="button" data-notr aria-label="Переключить на русский"><span class="on">EN</span><span>РУ</span></button>
   <button class="refresh-btn" id="refresh-btn" title="Refresh app data">⟳</button>
 </header>
 
@@ -3356,7 +3362,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v376</span>
+      <span style="font-family:var(--font-display);font-size:9px;color:var(--text-faint);letter-spacing:0.05em;">v377</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -3553,10 +3559,139 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => document.querySelectorAll(s);
 
+  // ============== APP LANGUAGE (English / Russian) ==============
+  // The app is written in English. In Russian, the text ON SCREEN is swapped with i18n/ru.json (English → Russian;
+  // {0} {1} = the changing parts). Only what is displayed: customer texts, printed tags, flyers, inputs and saved
+  // data are untouched. A phrase missing from the file simply stays in English.
+  const LANG = { on: false, ex: null, idx: null, slow: null, up: null, cache: new Map(), nodes: new WeakMap(), attrs: new WeakMap(), obs: null, miss: new Set() };
+  const LANG_VER = ((document.querySelector('.brand span') || {}).textContent || '').replace(/\D/g, '');
+  const LANG_ATTR = ['placeholder', 'title', 'aria-label'];
+  const LANG_SKIP = 'script,style,textarea,canvas,svg,.labels-sheet,#print-container,.fl-art,[data-notr]';
+  const LANG_MON = { jan: 'янв.', feb: 'февр.', mar: 'марта', apr: 'апр.', may: 'мая', jun: 'июня', jul: 'июля', aug: 'авг.', sep: 'сент.', oct: 'окт.', nov: 'нояб.', dec: 'дек.' };
+  const LANG_MY = { jan: 'янв', feb: 'фев', mar: 'мар', apr: 'апр', may: 'май', jun: 'июн', jul: 'июл', aug: 'авг', sep: 'сен', oct: 'окт', nov: 'ноя', dec: 'дек' };
+  const LANG_DAY = { mon: 'пн', tue: 'вт', wed: 'ср', thu: 'чт', fri: 'пт', sat: 'сб', sun: 'вс' };
+  const LANG_DAYL = { monday: 'понедельник', tuesday: 'вторник', wednesday: 'среда', thursday: 'четверг', friday: 'пятница', saturday: 'суббота', sunday: 'воскресенье' };
+  function langBuild(d) {
+    LANG.ex = new Map(); LANG.up = new Map(); LANG.idx = new Map(); LANG.slow = []; LANG.cache.clear();
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const k in d) {
+      if (!/\{\d+\}/.test(k)) { LANG.ex.set(k, d[k]); if (k.length > 5 && !/[À-ÿ]/.test(k)) LANG.up.set(k.toUpperCase(), d[k]); continue; }
+      const parts = k.split(/\{\d+\}/), lit = parts.join(' '), letters = (lit.match(/[A-Za-z]/g) || []).length;
+      const g = letters <= 4 && !/[·→⚠✓📱🚚💳⚖…:=]|DAYS/u.test(lit) ? '([^A-Za-z]*?)' : '(.*?)';   // short patterns only around numbers
+      const ids = [...k.matchAll(/\{(\d+)\}/g)].map(m => m[1]);
+      const grp = i => /[A-Za-z]$/.test(parts[i]) && !d[k].includes('{' + ids[i] + '}') ? '(es|s|ES|S|)' : g;   // "day{1}" = the plural s
+      const src = parts.map((p, i) => esc(p).replace(/ +/g, (m, o, s) => (i && o === 0) || (i < parts.length - 1 && o + m.length === s.length) ? '\\s*' : '\\s+') + (i < parts.length - 1 ? grp(i) : '')).join('');
+      const pat = { re: new RegExp('^' + src + '$', 's'), out: d[k], n: letters * 10 + lit.replace(/\s/g, '').length, dot: lit.includes('·') };
+      // find it by a whole word of its fixed text
+      let word = '';
+      parts.forEach((p, i) => { for (const m of p.matchAll(/[A-Za-z]+/g)) if ((m.index > 0 || i === 0) && (m.index + m[0].length < p.length || i === parts.length - 1) && m[0].length > word.length) word = m[0]; });
+      if (word) { if (!LANG.idx.has(word)) LANG.idx.set(word, []); LANG.idx.get(word).push(pat); } else LANG.slow.push(pat);
+    }
+    LANG.idx.forEach(l => l.sort((a, b) => b.n - a.n)); LANG.slow.sort((a, b) => b.n - a.n);
+  }
+  const LANG_FR = { janv: 'янв.', jan: 'янв.', 'févr': 'февр.', 'fév': 'февр.', mars: 'марта', mar: 'марта', avr: 'апр.', mai: 'мая', juin: 'июня', juil: 'июля', 'août': 'авг.', sept: 'сент.', sep: 'сент.', oct: 'окт.', nov: 'нояб.', 'déc': 'дек.' };
+  const langDates = s => s
+    .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\u00a0(\d\d)\b/gi, (m, mo, y) => { const x = LANG_MY[mo.toLowerCase()]; return (mo === mo.toUpperCase() ? x.toUpperCase() : x) + '\u00a0' + y; })
+    .replace(/(?<![-\d])\b(\d{1,2}) (janv|jan|févr|fév|mars|mar|avr|mai|juin|juil|août|sept|sep|oct|nov|déc)\b\.?/g, (m, d, mo) => d + ' ' + LANG_FR[mo])
+    .replace(/\b(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\.?,? )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{1,2})\b(?! ?(?:g|G|ml|kg)\b)/g,
+      (m, w, mo, d) => { const x = (w || '').toLowerCase(); return (w ? (LANG_DAYL[x] || LANG_DAY[x]) + ', ' : '') + d + ' ' + LANG_MON[mo.toLowerCase()]; })
+    .replace(/\b(MON|TUE|WED|THU|FRI|SAT|SUN|MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)\.?, (JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.? (\d{1,2})\b/g,
+      (m, w, mo, d) => ((LANG_DAYL[w.toLowerCase()] || LANG_DAY[w.toLowerCase()]) + ', ' + d + ' ' + LANG_MON[mo.toLowerCase()]).toUpperCase())
+    .replace(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\.?(?=$|,? \d| [–-] )/, (m, w) => LANG_DAYL[w.toLowerCase()] || LANG_DAY[w.toLowerCase()]);
+  function langCore(t, deep) {
+    if (LANG.ex.has(t)) return LANG.ex.get(t);
+    const fill = (p, m) => p.out.replace(/\{(\d+)\}/g, (x, i) => { const raw = m[+i + 1] || '', v = raw.trim(); return !v ? '' : (/^\s/.test(raw) ? ' ' : '') + (/[A-Za-z]{2}/.test(v) && deep < 4 ? (langTr(v, deep + 1) || v) : v); }).replace(/ {2,}/g, ' ').trim();
+    const ok = (p, m) => p.dot || !m.some((x, i) => i && x && x.includes(' · '));      // "8 may be out · 9 low" = two phrases, not one
+    if (t.length < 700) {
+      const seen = new Set();
+      for (const w of t.match(/[A-Za-z]+/g) || []) for (const p of (seen.has(w) ? [] : (seen.add(w), LANG.idx.get(w) || []))) { const m = p.re.exec(t); if (m && ok(p, m)) return fill(p, m); }
+      for (const p of LANG.slow) { const m = p.re.exec(t); if (m && ok(p, m)) return fill(p, m); }
+    }
+    const u = LANG.up.get(t.toUpperCase()); if (u && (t === t.toUpperCase() || t === t.toLowerCase())) return t === t.toUpperCase() ? u.toUpperCase() : u.toLowerCase();
+    const h = /^([^A-Za-z]+)(.{3,})$/s.exec(t); if (h && LANG.ex.has(h[2])) return h[1] + LANG.ex.get(h[2]);
+    const c = /^([^A-Za-z]*)(.*?)([^A-Za-z]*)$/s.exec(t);          // "✓ Saved", "ORDERS (3)"
+    if (c && c[2] !== t && c[2].length > 2 && LANG.ex.has(c[2])) return c[1] + LANG.ex.get(c[2]) + c[3];
+    if (t.includes(' · ')) { let hit = 0; const r = t.split(' · ').map(x => { const y = LANG.ex.get(x.trim()) || (deep < 3 ? langTr(x.trim(), deep + 1) : null); if (y) hit++; return y || x; }); if (hit) return r.join(' · '); }
+    return null;
+  }
+  // Russian for one phrase, or null when there is none
+  function langTr(s, deep = 0) {
+    if (!LANG.ex || !s || !/[A-Za-z]{2}/.test(s)) return null;
+    if (LANG.cache.has(s)) return LANG.cache.get(s);
+    const t = s.replace(/\s{2,}|[ \t\r\n]/g, ' ').trim(), dt = langDates(t);
+    let r = langCore(dt, deep); if (r == null && dt.includes('\u00a0')) r = langCore(dt.replace(/\u00a0/g, ' '), deep); if (r == null && dt !== t) r = dt;
+    if (r != null) r = (/^\s/.test(s) ? ' ' : '') + r + (/\s$/.test(s) ? ' ' : '');
+    else LANG.miss.add(t);
+    if (LANG.cache.size > 20000) { LANG.cache.clear(); LANG.miss.clear(); }
+    LANG.cache.set(s, r);
+    return r;
+  }
+  const L10 = s => (LANG.on && langTr(String(s))) || s;
+  function langText(n) {
+    const v = n.data, k = LANG.nodes.get(n);
+    if (k && k.t === v) return;                    // already ours
+    const r = langTr(v);
+    if (r != null && r !== v) { LANG.nodes.set(n, { o: v, t: r }); n.data = r; }
+  }
+  function langAttr(el) {
+    for (const a of LANG_ATTR) {
+      const v = el.getAttribute(a); if (!v) continue;
+      const k = LANG.attrs.get(el) || {}; if (k[a] && k[a].t === v) continue;
+      const r = langTr(v); if (r != null && r !== v) { k[a] = { o: v, t: r }; LANG.attrs.set(el, k); el.setAttribute(a, r); }
+    }
+  }
+  function langWalk(root, fnT, fnA) {
+    if (root.nodeType === 3) { if (root.parentElement && !root.parentElement.closest(LANG_SKIP)) fnT(root); return; }
+    if (root.nodeType !== 1 || root.closest(LANG_SKIP)) return;
+    fnA(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeType === 1 && n.matches(LANG_SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === 3 ? fnT(n) : fnA(n);
+  }
+  function langPaintBtn() {
+    const b = document.getElementById('lang-btn'); if (!b) return;
+    b.innerHTML = `<span class="${LANG.on ? '' : 'on'}">EN</span><span class="${LANG.on ? 'on' : ''}">РУ</span>`;
+    b.setAttribute('aria-label', LANG.on ? 'Switch to English' : 'Переключить на русский');
+    document.documentElement.lang = LANG.on ? 'ru' : 'en';
+  }
+  async function langSet(ru, quiet) {
+    if (ru && !LANG.ex) {
+      try {
+        const r = await fetch('i18n/ru.json?v=' + LANG_VER); if (!r.ok) throw 0;
+        langBuild(await r.json());
+        // the website aisles and shelves already have their Russian names
+        fetch('ecom/categories.json').then(r => r.json()).then(json => {
+          let n = 0; const add = o => { if (!o || typeof o !== 'object') return; if (typeof o.ru === 'string') [o.fr, o.en].forEach(x => { if (typeof x === 'string' && !LANG.ex.has(x)) { LANG.ex.set(x, o.ru); LANG.ex.set(x.toUpperCase(), o.ru.toUpperCase()); n++; } }); Object.values(o).forEach(add); };
+          add(json);
+          if (n) { LANG.cache.clear(); if (LANG.on) langWalk(document.body, langText, langAttr); }
+        }).catch(() => {});
+      } catch (e) { LANG.on = false; langPaintBtn(); if (!quiet) showToast('Не удалось загрузить русский язык — проверьте интернет', true); return; }
+    }
+    LANG.on = ru;
+    try { localStorage.setItem('appLang', ru ? 'ru' : 'en'); } catch (e) {}
+    if (LANG.obs) { LANG.obs.disconnect(); LANG.obs = null; }
+    if (ru) {
+      langWalk(document.body, langText, langAttr);
+      LANG.obs = new MutationObserver(ms => {
+        for (const m of ms) {
+          if (m.type === 'childList') m.addedNodes.forEach(n => langWalk(n, langText, langAttr));
+          else if (m.type === 'characterData') { if (m.target.parentElement && !m.target.parentElement.closest(LANG_SKIP)) langText(m.target); }
+          else if (!m.target.closest(LANG_SKIP)) langAttr(m.target);
+        }
+      });
+      LANG.obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: LANG_ATTR });
+    } else {
+      langWalk(document.body, n => { const k = LANG.nodes.get(n); if (k && k.t === n.data) n.data = k.o; LANG.nodes.delete(n); },
+        el => { const k = LANG.attrs.get(el); if (k) { for (const a in k) if (el.getAttribute(a) === k[a].t) el.setAttribute(a, k[a].o); LANG.attrs.delete(el); } });
+    }
+    langPaintBtn();
+  }
+  // the phone's own question boxes
+  ['alert', 'confirm', 'prompt'].forEach(f => { const o = window[f].bind(window); window[f] = (m, ...r) => o(m == null ? m : String(L10(m)), ...r); });
+
   const monthLabel = (m) => {
     const [y, mo] = m.split('-');
     const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    return `${names[parseInt(mo, 10) - 1]} ${y.slice(2)}`;
+    return `${names[parseInt(mo, 10) - 1]}\u00a0${y.slice(2)}`;
   };
 
   // Items flagged "Weight at cash" (Balance / F82) are priced per kilo, so the
@@ -18601,6 +18736,8 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
   }
 
   // ============== INIT ==============
+  $('#lang-btn').addEventListener('click', () => langSet(!LANG.on));
+  try { if (localStorage.getItem('appLang') === 'ru') langSet(true, true); } catch (e) {}
   async function init() {
     const ok = await loadData();
     if (!ok) { setStatus('DATA FAILED TO LOAD', 'err'); return; }
