@@ -8042,13 +8042,7 @@
    "fr": "Franzeluta gâteau aux cerises",
    "en": "Franzeluta cherry cake",
    "uk": "Францелюта торт вишневий",
-   "ru": "Францелюта торт вишнёвый",
-   "desc": {
-    "fr": "<p><strong>Prix réduit : date courte.</strong> Meilleur avant le 17 décembre 2026.</p>",
-    "en": "<p><strong>Reduced price: short date.</strong> Best before December 17, 2026.</p>",
-    "uk": "<p><strong>Знижена ціна: короткий термін.</strong> Найкраще до 17 грудня 2026.</p>",
-    "ru": "<p><strong>Сниженная цена: короткий срок.</strong> Годен до 17 декабря 2026.</p>"
-   }
+   "ru": "Францелюта торт вишнёвый"
   },
   "pos-0484000802422": {
    "src": "FRANZELUTA GATEAU NAPOLEON",
