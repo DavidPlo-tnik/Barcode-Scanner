@@ -2711,7 +2711,7 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size: 10px; line-height: 1.35;color:var(--text-faint);letter-spacing:0.05em;">v378</span></div>
+    <div class="brand">▮▮ MARCHÉ DÉCARIE <span style="font-size: 10px; line-height: 1.35;color:var(--text-faint);letter-spacing:0.05em;">v379</span></div>
     <div class="meta" id="meta-info">— ITEMS</div>
   </div>
   <button class="lang-btn" id="lang-btn" type="button" data-notr aria-label="Переключить на русский"><span class="on">EN</span><span>РУ</span></button>
@@ -3362,7 +3362,7 @@
   <div class="labels-bar" id="labels-bar">
     <div class="labels-bar-row1">
       <span id="labels-bar-info">LABELS</span>
-      <span style="font-family:var(--font-display);font-size: 12px; line-height: 1.125;color:var(--text-faint);letter-spacing:0.05em;">v378</span>
+      <span style="font-family:var(--font-display);font-size: 12px; line-height: 1.125;color:var(--text-faint);letter-spacing:0.05em;">v379</span>
       <button class="btn" id="labels-close-btn">CLOSE</button>
     </div>
     <div class="mode-toggle" id="label-mode-toggle">
@@ -5575,11 +5575,11 @@
     const ending = by.current.filter(r => pmDays(today, r.pe) <= 3);
     const inCat = (_ecomCatalog && _ecomCatalog.items) || {};
 
-    const q = liveNorm(_pm.q.trim());
+    const q = liveNorm(_pm.q.trim()), food = q && foodTest(_pm.q);
     const list = (by[_pm.tab] || []).filter(r => {
       if (!q) return true;
       const p = DATA.products[resolveCode(r.code)];
-      return liveNorm((p ? p[0] : '') + ' ' + r.code).includes(q);
+      return liveNorm((p ? p[0] : '') + ' ' + r.code).includes(q) || !!(food && p && food(p[0], r.code));
     });
 
     const card = (r) => {
@@ -8465,11 +8465,11 @@
         const qq = liveNorm(inp.value.trim());
         const res = $('#pm-item-res');
         if (qq.length < 2) { res.innerHTML = ''; return; }
-        const toks = qq.split(/\s+/), out = [];
+        const toks = qq.split(/\s+/), out = [], food = foodTest(inp.value);
         for (const c in DATA.products) {
           const a = DATA.products[c];
           const hay = liveNorm(a[0] + ' ' + c);
-          if (toks.every(t => hay.includes(t))) out.push([c, a, (DATA.sales[c] || {}).ta || 0]);
+          if (toks.every(t => hay.includes(t)) || (food && food(a[0], c))) out.push([c, a, (DATA.sales[c] || {}).ta || 0]);
           if (out.length > 300) break;
         }
         out.sort((x, y) => y[2] - x[2]);
@@ -8769,6 +8769,7 @@
     const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const tokens = norm(q).split(/\s+/).filter(t => t.length >= 1);
     const out = [];
+    const food = foodTest(q);
     const ue = /^\d{6,8}$/.test(q) ? upcEMatch(q) : null;
     if (ue) { const pu = lookup(ue); if (pu) out.push(pu); }
     for (const code in DATA.products) {
@@ -8776,7 +8777,7 @@
       const p = lookup(code);
       if (!p || !p.name) continue;
       const hay = norm(p.name + ' ' + code);
-      if (tokens.every(t => hay.includes(t))) { out.push(p); if (out.length > 80) break; }
+      if (tokens.every(t => hay.includes(t)) || (food && food(p.name, code))) { out.push(p); if (out.length > (food ? 600 : 80)) break; }
     }
     out.sort((a, b) => (b.sales ? b.sales.ta : 0) - (a.sales ? a.sales.ta : 0));
     edRenderResults(out);
@@ -11600,6 +11601,45 @@
   const SRCH_LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', і: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
   const srchTranslit = (s) => s.replace(/[а-яі]/g, ch => SRCH_LAT[ch] != null ? SRCH_LAT[ch] : ch);
 
+  // Everyday food words in Russian / Ukrainian → how the POS (French, some English) writes them, and each other's synonyms:
+  // "селёдка" finds HARENG and «сельдь». Word beginnings; _ = a space; groups separated by ;
+  const FOOD = `сельд селедк селедоч селедец оселед|hareng herring matjes maties matias rollmop;семг лосос красная_рыба|saumon salmon;форел|truite trout;скумбри|maquereau mackerel;шпрот|sprat;кильк тюльк|kilka sprat anchois;сардин|sardine;тунец тунц|thon tuna;треск тріск|morue cod;печень_трески|foie_de_morue cod_liver;мойв|capelan moiva capelin;лещ лящ|breme bream;вобл тарань|vobla taran gardon;угорь угр вугор вугр|anguille eel;осетр севрюг|esturgeon sturgeon;хек хік минта|merlu hake goberge pollock;икр ікр|caviar ikra tobiko masago;креветк|crevette shrimp;краб|crabe crab surimi;кальмар|calmar calamar squid;мидии мидий мідії|moule mussel;рыб риб|poisson fish;водорос морск_капуст ламинар|algue seaweed;колбас ковбас|saucisson saucisse salami sausage boudin;сосиск сардельк шпикачк|saucisse hot_dog wiener frankfurt sardelki;салям|salami;кабанос|kabanos;ветчин шинк окорок|jambon ham;бекон|bacon;сало шпик|lard sadlo salo;буженин|porc rotis roti;грудинк|poitrine flanc;балык балик|balyk longe;паштет|pate pates;печень печенк печінк ливер|foie liver;свинин свин|porc pork;говядин говяж ялович телятин|boeuf beef veau;баранин ягн|agneau lamb;куриц курин курк куряч цыпл курча|poulet poul chicken;индейк индич індич|dinde turkey;утк утин качк качин|canard duck;фарш|hache minced ground;мясо мясн м_ясо|viande meat;тушенк тушонк|tushonka ragout boeuf porc;холодец холодц холодн студен студень заливн|holodets kholodets gelee aspic;пельмен|pelmen pelmeni;вареник вареніч|pierogi pierogies perogies varenik vareniki;голубц|golubtsi cigare chou cabbage_roll golubci;котлет|boulette galette croquette kotlet;блин блинч млин млинц оладь налисник|crepe crepes blini nalisnik;сырник сирник|syrniki sirniki;борщ|borsch borscht borshch;солянк|solyanka;суп юшк|soupe soup;бульон|bouillon broth;пирож пирог пиріг пиріж|pirojki piroshki chausson tourte feuillete pate;чебурек|cheburek tchebourek;хачапур|khachapuri hachapuri;шашлык|shashlik brochette;шаурм|shawarma shish;пицц піц|pizza;салат|salade salad;шуб|shuba;оливье олів_є|olivier;винегрет вінегрет|vinegret vinaigrette;молок|lait milk;сгущенк сгущен згущен згущ|condense condensed cond lait_cond sgushenka;кефир кефір|kefir;ряженк|ryazhenka ryajenka riazhenka;сметан|smetana creme_sure sour;сливк вершк|creme cream;творог творож сир_кисломол|tvorog ricotta cottage quark twarog;сырок сырки сирок сирки|syrok barre_fromage glazed karums karumus cheesecake;сыр сир|fromage from cheese;брынз бринз фет|feta bryndza brynza;косичк чечил|tresse chechil;масл_сливоч сливоч вершков|beurre butter;масло|beurre huile butter oil;подсолн соняшник|tournesol sunflower;олія|huile oil;оливк маслин|olive olives;йогурт|yogourt yogurt;яйц яйк яєч яеч|oeuf oeufs egg eggs;майонез|mayonnaise mayo;кетчуп|ketchup;горчиц гірчиц|moutarde mustard;хрен хрін|raifort horseradish;аджик|adjika adzhika;соус|sauce;уксус оцет оцт|vinaigre vinegar;соль сіль|sel salt;сахар цукор цукр|sucre sugar;мука муки борошн|farine flour;дрожж дріждж|levure yeast;хлеб хліб батон буханк|pain bread baton hlib khlib;булк булоч|brioche pain bun;сухар сухарик грінк гренк|crouton grenki suhar crostini;сушк баранк бублик|bublik sushki bagel bague;пряник прянич|pierniczki pain_epice gingerbread pryanik;печенье печиво|biscuit biscuits cookie cookies;вафл|gaufre gaufres gaufrette gaufrettes wafer wafers;торт|gateau gateaux tarte cake;пирожн тістеч|gateau patisserie eclair pastry;эклер еклер|eclair eclairs;рулет|roule roulade strudel;штрудель|strudel;зефир зефір|zefir zephir zephyr guimauve;мармелад|marmelade gelee jelly;пастил|pastila guimauve;халв|halva;козинак козінак|gozinaki kozinaki croquant;конфет цукерк|bonbon bonbons choc candy;шоколад|chocolat choc chocolate;ирис ирисов карамел|caramel caram toffee;леден льодяник|bonbon sucette lollipop;птичье пташин|ptasie mleczko lait_oiseau;жвач жуйк|gomme gum excel;мороженое мороз морозив пломбир пломбір|glace glacee plombir ice_cream;варен_сгущ|dulce caramel;варенье варення джем повидл|confiture conf jam tartinade;мед медов|miel honey medov;орех ореш горіх горіш|noix noisette noisettes nut nuts arachide;грецк волоськ|noix walnut;миндал мигдал|amande amandes almond;фундук|noisette noisettes hazelnut;арахис арахіс|arachide arachides peanut;фисташ фісташ|pistache pistaches pistachio;кешью|cajou cashew;семечк семки насінн семен|graine graines tournesol seeds semechki;мак маков|pavot poppy;кунжут|sesame;сухофрукт|fruits_secs seche;изюм родзинк|raisin raisins;курага кураг|abricot abricots;финик фінік|datte dattes dates;чернослив|pruneau pruneaux prune;гречк гречан гречнев|sarrasin buckwheat grechka;рис|riz rice;пшено пшон|millet;перловк перлов|orge barley;манк манная манна|semoule semolina;овсянк вівсян геркулес|gruau avoine oats oat oatmeal;кукуруз кукурудз|mais corn;кукурузные_палочк палочки_кукуруз|bambuk mais;хлопья пластівц|cereales cereal flocons flakes;крупа круп|gruau sarrasin orge millet;макарон спагет|pates macaroni spaghetti spaghettini barilla pasta;лапш вермишел локшин|nouille nouilles vermicelle noodle mivina;горох|pois pea peas;чечевиц сочевиц|lentille lentilles lentils;фасол квасол|haricot haricots beans;горошек горошок|pois peas;кукуруза_консерв|mais corn;картоф картошк картопл бульб|patate patates pomme_de_terre pdt potato frite frites;чипс|croustille croustilles croust chips lays ruffles;морков морква моркв|carotte carottes carrot;лук цибул|oignon oignons onion;чеснок часник|ail garlic;капуст|chou cabbage choucroute;квашен_капуст кислая_капуст|choucroute sauerkraut;свекл буряк буряч|betterave betteraves beet beets;помидор помідор томат|tomate tomates tomato tomatoes;огурец огурц огірк огірок|concombre concombres cornichon cornichons cucumber pickle pickles ogorki;солен_огур маринован_огур|cornichon cornichons pickle;перец перц|poivre poivron poivrons piment pepper;баклажан синеньк|aubergine aubergines eggplant;кабачк кабачок|courgette courgettes zucchini squash;тыкв гарбуз|citrouille courge pumpkin;редис|radis radish;редьк|radis;укроп кріп|aneth dill;петрушк|persil parsley;базилик базилік|basilic basil;зелень|aneth persil coriandre herbes;салат_лист латук|laitue romaine lettuce;шпинат|epinard epinards spinach;щавел|oseille sorrel;сельдерей селер|celeri celery;гриб печериц шампин опят опеньк маслят|champignon champignons champ mushroom marines_champ;имбир імбир|gingembre ginger;яблок яблоч яблук яблуч|pomme pommes apple;груш|poire poires pear;слив сливов|prune prunes plum;вишн вишнев|cerise cerises griotte cherry;черешн|cerise cerises cherry;клубник полуниц полунич|fraise fraises strawberry;малин|framboise framboises raspberry;черник чорниц|bleuet bleuets myrtille blueberry;смородин|cassis groseille currant;клюкв журавлин|canneberge canneberges cranberry;брусник|airelle airelles lingonberry;облепих обліпих|argousier buckthorn;ежевик ожин|mure mures blackberry;виноград|raisin raisins grape;арбуз кавун|melon pasteque watermelon;дын|melon cantaloup;персик|peche peches peach;абрикос|abricot abricots apricot;апельсин|orange oranges orang;мандарин клементин|clementine clementines mandarine;лимон|citron citrons lemon limon;лайм|lime;грейпфрут|pamplemousse pamplem grapefruit;банан|banane bananes banana;ананас|ananas pineapple;манго|mangue mango;гранат|grenade pomegranate;хурм|kaki persimmon;авокад|avocat avocats avocado;кокос|coco noix_de_coco coconut;киви ківі|kiwi kiwis;вода водичк|eau water borjomi perrier;минералк минеральн мінерал|eau minerale mineral borjomi;сок сік соки|jus juice nectar;компот|compote kompot;квас|kvas kvass;лимонад|limonade limonata lemonade soda;газировк|gazeuse soda boisson;чай|the tea tisane hyleys ahmad;кофе кава кави|cafe coffee espresso jacobs;какао|cacao cocoa;пиво пива|biere beer lager pilsner;вино вина винн|vin wine rouge_vin;сидр|cidre cider;соев соя|soya soy;сигарет цигарк|dumaurier palmal belmont cigarettes jplayer;приправ спец специ|epice epices assaisonnement pripravka spice;лавров|laurier bay;ванил ваніл|vanille vanilla;кориц кориця|cannelle cinnamon;тмин кмин|carvi cumin caraway;кориандр коріандр|coriandre coriander;желатин|gelatine gelatin;крахмал крохмал|fecule starch amidon;сод|bicarbonate;разрыхлит|levure_chim baking;рассол розсіл|saumure;паста_томат томатн_паст|pate_de_tomate concentre;баклажан_икр кабачков_икр|caviar_d_aubergine caviar_de_courgette ikra;детск дитяч|bebe enfant enfants kids;подарок подарочн подарунок подарунк|cadeau coffret gift;корм|chat chien whiskas friskies;кошк кот кішк|chat cat whiskas friskies;собак|chien dog;бумаг туалет папір|papier tissue;салфетк серветк|serviettes mouchoir;мыло мило|savon soap;порошок стиральн прал|tide lessive detergent;шампун|shampooing shampoo;пакет|sac sacs;свеч свіч|bougie bougies candle;копчен копчон|fume fumee fumes fumees smoked;солен солон|sale salee sales salees salted;маринован|marine marines marinee marinees marinated;сушен вялен в_ялен|seche sechee seches sechees dried;свеж свіж|frais fraiche fresh;замороз|congele congelee surgele surg frozen;острый острая остры гостр|piquant piquante epice epicee fort hot spicy;сладк солодк|sucre doux douce sweet;бел біл|blanc blanche white;черн чорн|noir noire black;красн червон|rouge red;зелен|vert verte verts vertes green;молочн|lait laitier milk;ржан житн|seigle rye;гриль_колбас|saucisse;украинск українськ|ukrain ukrainien ukrainka ukrainienne;польск польськ|polon polonais polonaise polish;киев київ|kiev kiyiv kyiv kievskiy;московск|moscou moskovskaya;доктор докторск лікарськ|doktorskaya doctorska docteur;краковск краківськ|krakow krakus cracovie krakowska;львов львів|lviv lvivska lwiwska lvivske;домашн|maison homemade`;
+  let _food = null;
+  function foodGroups() {
+    return _food || (_food = FOOD.split(';').map(g => { const [c, l] = g.split('|'); return { c: c.split(' ').map(x => srchNorm(x.replace(/_/g, ' '))), l: l.split(' ').map(x => x.replace(/_/g, ' ')) }; }));
+  }
+  const foodPad = s => ' ' + srchNorm(s).replace(/[^a-z0-9а-яі]+/g, ' ').trim() + ' ';
+  // one typed word → the word beginnings that mean the same. Short Latin words must be whole words (POIS is not POISSON)
+  function foodAlts(t) {
+    let best = 0, hit = [];
+    for (const g of foodGroups()) for (const s of g.c) {
+      const n = t === s ? s.length + 1 : t.startsWith(s) ? s.length : (t.length >= 4 && s.startsWith(t) ? t.length : 0);
+      if (n > best) { best = n; hit = [g]; } else if (n && n === best && !hit.includes(g)) hit.push(g);
+    }
+    const stem = t.length >= 6 ? t.replace(/(ами|ями|ого|его|ому|ему|ыми|ими|ыи|ии|ои|еи|ая|яя|ое|ее|ые|ие|ую|юю|ом|ем|ам|ям|ах|ях|ов|ев|а|я|ы|и|у|ю|е|о|ь)$/, '') : t;
+    const out = [' ' + (stem.length >= 4 ? stem : t)];
+    hit.forEach(g => { g.c.forEach(x => out.push(' ' + x)); g.l.forEach(x => x.length > 4 ? out.push(' ' + x) : out.push(' ' + x + ' ', ' ' + x + 's ', ' ' + x + 'x ')); });
+    return out;
+  }
+  // a Cyrillic query → test(name, code): every word is in the POS name or the website names, directly or by meaning. null = not Cyrillic
+  function foodTest(q) {
+    let n = foodPad(q); if (!/[а-яі]/.test(n)) return null;
+    const words = [];
+    for (const g of foodGroups()) for (const s of g.c) if (s.includes(' ')) {      // "томатная паста", "морская капуста"
+      const m = new RegExp(' ' + s.split(' ').join('[а-яі]* ') + '[а-яі]*(?= )').exec(n);
+      if (m) { words.push(foodAlts(s)); n = n.replace(m[0], ''); }
+    }
+    n.trim().split(' ').filter(Boolean).forEach(t => words.push(/[а-яі]/.test(t) ? foodAlts(t).concat(t.length > 2 ? [' ' + srchTranslit(t)] : []) : [t]));
+    if (!words.length) return null;
+    srchLoadTr();
+    return (name, code) => { const h = foodPad(name) + ((_srchTr && code && _srchTr[code]) ? foodPad(_srchTr[code]) : ''); return words.every(a => a.some(x => h.includes(x))); };
+  }
+  // "herring" ↔ "hareng": the French / English words of the same group
+  function foodLatin(q) {
+    const words = foodPad(q).trim().split(' ').map(t => { const g = t.length > 2 ? foodGroups().filter(g => g.l.includes(t)) : []; return g.length ? g.flatMap(g => g.l.filter(x => x.length > 2).map(x => x.length > 4 ? ' ' + x : ' ' + x + ' ')).concat(' ' + t) : [' ' + t]; });
+    return (name) => { const h = foodPad(name); return words.every(a => a.some(x => h.includes(x))); };
+  }
+
   // The same search serves the SEARCH tab and the bar under the scanner (inp / box say which)
   async function doSearch(q, inp = '#search-input', box = '#search-results') {
     const results = $(box), typed = () => $(inp).value.trim().toLowerCase() === q;
@@ -11620,6 +11660,7 @@
     const isCyr = /[а-яіїєґё]/.test(q);
     const latTokens = isCyr ? trTokens.map(srchTranslit) : null;
     const allIn = (hay, toks) => toks.every(t => hay.includes(t));
+    const food = isCyr ? foodTest(q) : null;
     const matches = [];
     const isNum = /^\d+$/.test(q);
     const limit = 50;
@@ -11666,9 +11707,10 @@
         if (!all && _srchTr) {
           // not in the POS name: try the website names in any language, then a Cyrillic query spelled in Latin
           const tr = _srchTr[code];
-          if (tr && allIn(tr, trTokens)) { all = true; score = 30 * tokens.length; }
-          else if (latTokens && allIn(hay, latTokens)) { all = true; score = 25 * tokens.length; }
+          if (tr && (isCyr ? allIn(' ' + tr, trTokens.map(t => ' ' + t)) : allIn(tr, trTokens))) { all = true; score = 30 * tokens.length; }
+          else if (latTokens && allIn(' ' + hay, latTokens.map(t => ' ' + t))) { all = true; score = 25 * tokens.length; }
         }
+        if (!all && food && food(name, code)) { all = true; score = 24 * tokens.length; }     // by meaning: "селёдка" → HARENG
         if (all) {
           matchScore = score;
           if (hay.startsWith(tokens[0])) matchScore += 5;    // slight first-word bonus
@@ -11689,6 +11731,14 @@
       }
     }
 
+    if (!isCyr && !isNum && matches.length < 8 && q.length > 2) {     // "herring" → HARENG
+      const lat = foodLatin(q), have = new Set(matches.map(m => m.code));
+      for (const code in DATA.products) {
+        const arr = DATA.products[resolveCode(code)] || []; if (arr[0] == null || have.has(code) || !lat(arr[0])) continue;
+        const sales = DATA.sales[code], ph = ((cat.items || {})[code] || {}).photos, ta = sales ? sales.ta : 0;
+        matches.push({ code, name: arr[0], price: arr[1], matchScore: 5 + (ta > 0 ? Math.min(30, 6 * Math.log10(ta + 1)) : 0), rev: ta, scalePlu: arr[11] || scalePluFromCode(code), photo: ph && ph[0], nPhotos: ph ? ph.length : 0, sizeText: productSizeText(code) });
+      }
+    }
     matches.sort((a, b) => (b.matchScore - a.matchScore) || (b.rev - a.rev));
     const top = matches.slice(0, limit);
     if (top.length === 0) { results.innerHTML = '<div class="empty-state">NO MATCHES</div>'; return; }
@@ -12087,10 +12137,10 @@
       items.push({ code, cs, name: arr[0] || '', price: arr[1], rev, recent, photo: photos[0] || null });
     }
     items.sort((a, b) => b.rev - a.rev);   // most-sold first
-    const q = (_cashierSearch || '').trim().toLowerCase();
+    const q = (_cashierSearch || '').trim().toLowerCase(), food = q && foodTest(q);
     const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const shown = q
-      ? items.filter(it => it.cs.includes(q) || norm(it.name).includes(norm(q)))
+      ? items.filter(it => it.cs.includes(q) || norm(it.name).includes(norm(q)) || (food && food(it.name, it.code)))
       : items.filter(it => it.rev >= 50 || it.recent > 0);
 
     c.innerHTML = `
@@ -14496,7 +14546,7 @@
     const sugMap = {};
     items.forEach(it => { if (carried(it)) { const s = supSuggest(c, it, cover); if (s && s.boxes) sugMap[it.k] = s.boxes; } });
     let list;
-    if (q) { const words = supSearchWords(_sup.q); list = items.filter(it => { const t = supItemText(c, it); return words.every(w => t.includes(' ' + w)); }); }
+    if (q) { const words = supSearchWords(_sup.q), food = foodTest(_sup.q); list = items.filter(it => { const t = supItemText(c, it); return food ? food(t) : words.every(w => t.includes(' ' + w)); }); }
     else if (_sup.filter === 'sugg') list = items.filter(it => sugMap[it.k] || (d.lines[it.k] || {}).q);
     else if (_sup.filter === 'in') list = items.filter(it => (d.lines[it.k] || {}).q);
     else list = items;
@@ -14781,6 +14831,9 @@
     return t;
   }
   function supPosSearch(q, limit) {
+    const food = foodTest(q);
+    if (food) return Object.keys(DATA.products).filter(c => food(supText(c), c)).map(c => [((DATA.sales[c] || {}).ta || 0), c]).concat(supCandyKeys().filter(c => food(supText(c))).map(c => [5e8, c]))
+      .sort((a, b) => b[0] - a[0]).slice(0, limit || 12).map(x => x[1]);
     q = supKey(q).replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); if (q.length < 2) return [];
     const words = q.split(' ');
     const out = [];
@@ -14937,8 +14990,8 @@
     const todo = items.filter(it => !(c.map || {})[it.k] && !(c.skip || []).includes(it.k) && it.p != null);
     const q = supKey(_sup.listQ || '');
     const best = {};
-    const qw = q ? supSearchWords(_sup.listQ) : null;
-    const pool = q ? items.filter(it => { const t = supItemText(c, it); return qw.every(w => t.includes(' ' + w)); }) : todo;
+    const qw = q ? supSearchWords(_sup.listQ) : null, lfood = q ? foodTest(_sup.listQ) : null;
+    const pool = q ? items.filter(it => { const t = supItemText(c, it); return lfood ? lfood(t) : qw.every(w => t.includes(' ' + w)); }) : todo;
     pool.slice(0, 150).forEach(it => {
       const s = ((c.sugg || {})[it.k] || []).filter(x => supProd(x));
       best[it.k] = supAutoSuggest(c, it, [], 1, s)[0] || null;
@@ -16244,12 +16297,12 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
   // look up any website item (name or barcode) to mark it, from the shelf
   function scFindRows(q) {
     q = (q || '').trim().toLowerCase(); if (q.length < 2 || !_ecomCatalog) return [];
-    const digits = /^\d+$/.test(q);
+    const digits = /^\d+$/.test(q), food = foodTest(q);
     const res = [];
     for (const code of Object.keys(_ecomCatalog.items)) {
       const arr = DATA.products[resolveCode(code)]; if (!arr) continue;
       const name = String(arr[0] || '').replace(/\s+/g, ' ').trim();
-      const hit = digits ? (code.includes(q) || resolveCode(code).includes(q)) : q.split(/\s+/).every(w => name.toLowerCase().includes(w));
+      const hit = digits ? (code.includes(q) || resolveCode(code).includes(q)) : (q.split(/\s+/).every(w => name.toLowerCase().includes(w)) || !!(food && food(name, code)));
       if (!hit) continue;
       const it = _ecomCatalog.items[code], ck = (_sc.checks || {})[code];
       res.push({ code, name, why: it.oos ? 'Shown as OUT on the website.' : 'On the website.', last: ck ? { at: ck.at, by: ck.by || '', r: ck.r } : null, oos: !!it.oos });
@@ -16943,8 +16996,9 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
     const _ecomAllRows = rows;
     // search + aisle first (the filter sheet counts what is left)
     if (_ecomAisle && !(aisleView && (_ecomAisle === '_none' || _aisleCfg._by[_ecomAisle]))) _ecomAisle = '';
-    const searched = rows.filter(r => !q || r.name.toLowerCase().includes(q) || r.code.includes(q)
-                 || (r.kids && r.kids.some(e => (e.name || '').toLowerCase().includes(q))));
+    const food = q ? foodTest(q) : null, isHit = (n, c) => String(n || '').toLowerCase().includes(q) || !!(food && food(n || '', c));
+    const searched = rows.filter(r => !q || isHit(r.name, r.code) || r.code.includes(q)
+                 || (r.kids && r.kids.some(e => isHit(e.name))));
     if (aisleView) ecomAisleStrip(searched);
     else $('#ecom-aisle-strip').innerHTML = '';
     const inAisle = searched.filter(r => !aisleView || !_ecomAisle
@@ -17015,8 +17069,8 @@ _sc.list = { out: out.filter(r => !r.stale).slice(0, 60), stale: out.filter(r =>
     // Items listed under one code (11000 candies, combo sides/meats/salads, 85 pastries)
     function kidsHtml(r) {
       if (!r.kids || !r.kids.length) return '';
-      const parentHit = !q || r.name.toLowerCase().includes(q) || r.code.includes(q);
-      const kids = parentHit ? r.kids : r.kids.filter(e => (e.name || '').toLowerCase().includes(q));
+      const parentHit = !q || isHit(r.name, r.code) || r.code.includes(q);
+      const kids = parentHit ? r.kids : r.kids.filter(e => isHit(e.name));
       const key = 'kids:' + r.code;
       const open = (q && !parentHit) || _ecomCollapsed[key] === false;
       const noun = groupNoun(resolveCode(r.code));
@@ -20666,9 +20720,9 @@ analytics.subscribe('checkout_completed', (ev) => mdCheckout('done', ev));
     const totalRev = items.reduce((a,b)=>a+b.rev,0);
 
     // Quick-reference search: filters live by PLU or name.
-    const q = (_scaleSearch || '').trim().toLowerCase();
+    const q = (_scaleSearch || '').trim().toLowerCase(), food = q && foodTest(q);
     const shown = q
-      ? items.filter(it => it.plu.includes(q) || it.name.toLowerCase().includes(q))
+      ? items.filter(it => it.plu.includes(q) || it.name.toLowerCase().includes(q) || (food && food(it.name, it.code)))
       : items.filter(it => it.rev >= 50 || it.recent > 0);
 
     const search = document.createElement('input');
